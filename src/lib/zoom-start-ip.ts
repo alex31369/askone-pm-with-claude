@@ -4,7 +4,7 @@ import { isIP } from "node:net";
 export type ClientIpHeader = "x-nf-client-connection-ip" | "cf-connecting-ip";
 
 /** Netlify supplies `x-nf-client-connection-ip`, the default. Every other
- * header is caller-controlled on Netlify (Cloudflare is DNS only), so the
+ * header is caller-controlled on Netlify (nothing proxies it), so the
  * alternative is opt-in: `cf-connecting-ip` is set by Cloudflare's edge and is
  * trustworthy only when the origin is reachable solely through a Cloudflare
  * tunnel — the local server shared over `cloudflared` for testing on a phone
