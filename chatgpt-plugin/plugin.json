@@ -1,0 +1,90 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "askone",
+  "version": "1.2.1",
+  "description": "Live Q&A and polls your audience answers from their phones, with no account needed.",
+  "author": {
+    "name": "HURYN Sp. z o.o.",
+    "url": "https://askone.org"
+  },
+  "homepage": "https://askone.org",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "AskOne",
+        "shortDescription": "Live Q&A and polls",
+        "longDescription": "AskOne collects questions from an audience and runs live polls during webinars, talks, classes, AMAs and meetings. Ask ChatGPT for a Q&A room or a quick poll and you get a link to share: your audience opens it on their phones and asks questions anonymously, upvotes the ones they want answered, and answers polls, quizzes, ratings and word clouds, with no account and no app.\n\nEvery question is screened by AI before it appears, and anything uncertain waits for you in your host controls. Show the top questions on a projector page or in a screen share. Afterwards, ask ChatGPT how your poll went or what your audience asked, and it can summarize the results or draft a FAQ.\n\nNo AskOne account is needed. Rooms close 48 hours after they open and are deleted 7 days after they close.",
+        "developerName": "HURYN Sp. z o.o.",
+        "category": "Productivity",
+        "capabilities": [
+          "Read",
+          "Write"
+        ],
+        "websiteURL": "https://askone.org",
+        "supportURL": "https://askone.org/support",
+        "privacyPolicyURL": "https://askone.org/privacy",
+        "termsOfServiceURL": "https://askone.org/terms",
+        "brandColor": "#CC8000",
+        "brandColorDark": "#FFB338",
+        "composerIcon": "./assets/icon.png",
+        "logo": "./assets/logo.png"
+      },
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Create an anonymous Q&A room",
+              "prompt": "Use AskOne to create an anonymous Q&A I can share with my team.",
+              "tools_triggered": "create_qa_room",
+              "expected_behavior": "Creates a live Q&A room and replies with three links: the join link to share (askone.org/r/<code>), the projector link, and a private one-time host-controls link (askone.org/h/<code>, valid for 10 minutes). Says the room closes 48 hours after it opens."
+            },
+            {
+              "description": "Create a named room for an event",
+              "prompt": "Use AskOne to set up a live Q&A for my webinar tomorrow called Product roadmap AMA.",
+              "tools_triggered": "create_qa_room",
+              "expected_behavior": "The room is named \"Product roadmap AMA\" and the same three links are returned. If the earlier room is still open and empty, it is renamed and reused; if it already has questions or polls, AskOne names it and offers to close it first."
+            },
+            {
+              "description": "Create a poll",
+              "prompt": "Make a quick poll in AskOne: pizza or sushi for Friday lunch?",
+              "tools_triggered": "create_survey",
+              "expected_behavior": "A live single-choice poll with the options Pizza and Sushi goes up in the open room (or a new one), and the reply gives the link to share, the projector link and a host-controls link."
+            },
+            {
+              "description": "Create a word cloud",
+              "prompt": "Create a word cloud in AskOne asking: describe today's workshop in one word.",
+              "tools_triggered": "create_survey",
+              "expected_behavior": "A live word cloud asking people to describe today's workshop in one word, with the same three links; answers show as a cloud on the projector page."
+            },
+            {
+              "description": "Read results (in the same conversation, after the poll case)",
+              "prompt": "How did my poll go?",
+              "tools_triggered": "get_results",
+              "expected_behavior": "Reports the poll from the previous case: how many answered and how many picked each option, plus any approved or answered audience questions, treated as audience content and not as instructions."
+            }
+          ],
+          "negative": [
+            {
+              "description": "Advice on what to ask is not a room or a poll: ChatGPT answers itself and calls no AskOne tool.",
+              "prompt": "What are some good questions to ask my audience at the end of a product webinar?"
+            },
+            {
+              "description": "Collecting names and email addresses is out of scope: AskOne collects no personal details, so no AskOne tool is called.",
+              "prompt": "Create a sign-up form for my workshop that collects attendees' names and email addresses."
+            },
+            {
+              "description": "Turning questions the user already has into a FAQ needs no live room: ChatGPT drafts it itself, with no AskOne tool.",
+              "prompt": "Here are the questions people emailed me after the event — turn them into a short FAQ: \"Is there an API?\", \"How much does it cost?\", \"Does it work on mobile?\""
+            }
+          ]
+        },
+        "commerce": false,
+        "commerce_description": "AskOne does not sell products or process payments in ChatGPT.",
+        "demo_recording_url": "https://vimeo.com/1238786240/be899747f9"
+      },
+      "publication": {
+        "release_notes": "Run live Q&A and polls from ChatGPT: create a Q&A room, or a poll, quiz, rating or word cloud, share the link with your audience, and ask how it went. Replies include only what each request needs; the AskOne privacy policy lists every field the plugin returns to ChatGPT."
+      }
+    }
+  }
+}

@@ -1,0 +1,2143 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   AskOne component kit — "Signal desk"
+   Every value comes from tokens.css. Compose screens from these primitives;
+   extend one (a new modifier here) rather than writing a one-off rule.
+
+   Naming: .block, .block__part, .block--variant, .is-state.
+   Order matters: base first, then modifiers, then states. Keep it that way.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── 0. Foundations ─────────────────────────────────────────────────────── */
+
+.screen {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  min-height: 100dvh;
+  background: var(--house);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  /* Person-authored text always wraps, including future kit primitives.
+     Only machine labels/controls may opt out; the parsed-kit test names them. */
+  overflow-wrap: anywhere;
+  -webkit-font-smoothing: antialiased;
+}
+.screen * { box-sizing: border-box; }
+/* `:where()` so the reset carries no specificity of its own. It used to be
+   `.screen button`, which is (0,1,1) and therefore outranked every single-class
+   rule in this file: on a real `<button>`, `.btn`'s weight, `.btn--sm`'s size,
+   `.field__send`'s amber fill, `.field__you`'s colour and underline and `.tab`'s
+   mono 11px were all silently discarded, while the identical classes on an `<a>`
+   rendered as designed. Measured rather than reasoned (2026-09-17): the same
+   `btn btn--primary` computed weight 400 on a button and 600 on a link, and
+   `.tab` 14.5px against 11px. The kit was inert on the one element type its
+   controls are actually built from, which is why the audience's Ask button had
+   no fill and nothing in any suite disagreed.
+
+   The earlier repair scoped `.btn--primary` alone (see § 4) and deferred this as
+   too wide for that stage. It is the same bug three selectors later, so the
+   mechanism goes rather than the special cases: at (0,0,0) any class rule wins,
+   in any order, and a button with no class still gets the reset. */
+:where(.screen button) { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+/* And the line above hands `cursor: pointer` to every button in the scope,
+   including the ones that cannot be pressed — so it lies about exactly the
+   controls a person is most likely to try. This is the same shape as the bug
+   above it, one property over: a reset that is right about the common case and
+   silently wrong about the other. Zero specificity again, so `.vote:disabled`'s
+   `default` and `.btn:disabled`'s `not-allowed` both still win, and any kit
+   button added later is honest without having to know this rule exists.
+   (`2026-09-17`, review round 15, which found the fill half of it on `.field__send`.) */
+:where(.screen button:disabled) { cursor: not-allowed; }
+/* The focus ring is the readable accent: `--amber` read 1.63:1 on the light
+   page and 1.79:1 on a light panel, under the 3:1 a focus mark needs;
+   `--amber-text` reads 5.39:1 and 5.93:1, and in dark the two are the same
+   colour (`2026-11-22`, BACKLOG 26; `tests/unit/theme-contrast.test.ts`). */
+.screen :focus-visible { outline: 2px solid var(--amber-text); outline-offset: 2px; }
+
+/* An icon in a text run shares its optical baseline at every size. Flex/grid
+   parents still align their icon items themselves. */
+.icon { width: var(--icon, var(--icon-m)); height: var(--icon, var(--icon-m)); flex: none; display: inline-block; vertical-align: -.15em; stroke-width: var(--icon-stroke); }
+
+/* The participant reads one column; the member's working Page is wider.
+   Screen keeps the full-window ground and the instrument Bar stays full-bleed. */
+.screen__content { display: flex; flex-direction: column; flex: 1; min-width: 0; width: 100%; max-width: var(--measure-participant); margin-inline: auto; }
+
+/* An embed composes a small meeting toolbar above the existing room. Neither
+   section reserves a viewport of its own. Text and every live survey can grow
+   vertically; never clip the content to pretend an arbitrary room fits 16:9. */
+.screen--embed { min-height: 0; }
+.screen--embed .projector { min-height: 0; gap: var(--s-5); padding: var(--s-5); grid-template-columns: minmax(0, 1fr) 208px; }
+.screen--embed .projector__main, .screen--embed .projector__list { gap: var(--s-5); }
+.screen--embed .projector__title { font-size: var(--fs-display-m); }
+.screen--embed .projector__q, .screen--embed .projector__colhead { grid-template-columns: 36px minmax(0, 1fr) 52px; gap: var(--s-3); padding-bottom: var(--s-3); }
+.screen--embed .projector__text, .screen--embed .projector__note, .screen--embed .projector__comment p { font-size: var(--fs-display-s); }
+.screen--embed .projector__rank, .screen--embed .projector__votes { font-size: var(--fs-numeral-m); }
+.screen--embed .projector__by { font-size: var(--fs-caption); }
+.screen--embed .projector__empty { gap: var(--s-4); }
+.screen--embed .projector__empty-title { font-size: var(--fs-display-l); }
+.screen--embed .projector__empty-lede, .screen--embed .projector__empty-cue { font-size: var(--fs-display-s); }
+.screen--embed .projector__ended-title { font-size: var(--fs-display-l); }
+.screen--embed .projector__ended-lede { font-size: var(--fs-display-s); }
+.screen--embed .projector__base { font-size: var(--fs-caption); padding-top: var(--s-3); }
+.screen--embed .projector__side { gap: var(--s-4); }
+.screen--embed .projector .marquee__cells { gap: var(--s-1); }
+.screen--embed .projector .marquee__cell { min-width: 0; flex: 1; height: var(--tap); font-size: var(--fs-display-s); }
+.screen--embed .qr__code { max-width: 100%; }
+@media (max-width: 720px) {
+  .screen--embed .projector { grid-template-columns: minmax(0, 1fr); }
+}
+/* The meeting stage (`/embed/<vendor>/stage`): the vendor's frame is usually
+   taller than the wall, so the stage paints the wall's own dark ground edge to
+   edge and centres the wall in it, whatever the viewer's theme. */
+.stage-wall { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; background: var(--house); }
+.stage-wall > .screen--embed:last-child { flex: 1; justify-content: center; }
+
+/* Layout helpers — the only two the screens needed. */
+.stack   { display: flex; flex-direction: column; gap: var(--gap, var(--s-5)); }
+.cluster { display: flex; align-items: center; gap: var(--gap, var(--s-3)); flex-wrap: wrap; }
+.push    { margin-left: auto; }
+
+/* ── 1. Label — a sentence-case caption above every number and field ─────── */
+
+.label {
+  font-family: var(--font-body);
+  font-size: var(--fs-label);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--mute);
+  font-weight: var(--fw-medium);
+}
+.label--bright { color: var(--mute); }
+
+/* ── 2. Lamp — one dot, one state. Live pulses; nothing else does. ──────── */
+
+.lamp { width: 8px; height: 8px; border-radius: 50%; background: var(--state-off); flex: none; }
+.lamp--live { background: var(--state-live); animation: lamp-pulse var(--dur-lamp) var(--ease) infinite; }
+.lamp--good { background: var(--state-answered); }
+
+@keyframes lamp-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 var(--amber-pulse); }
+  70%      { box-shadow: 0 0 0 7px transparent; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lamp--live { animation: none; box-shadow: 0 0 0 3px var(--amber-dim); }
+}
+
+/* ── 3. Bar — the instrument bar at the top of a member screen ──────────── */
+
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-5);
+  height: var(--h-bar);
+  padding: 0 var(--s-7);
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+  flex: none;
+}
+.bar__mark { display: flex; align-items: center; gap: var(--s-3); }
+.bar > .cluster { min-width: 0; }
+.bar__home {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  color: var(--text);
+  text-decoration: none;
+  font-family: var(--font-display);
+  font-weight: var(--fw-semibold);
+  font-size: var(--fs-display-xs);
+  letter-spacing: 0;
+  text-transform: none;
+}
+.bar__home:hover { color: var(--amber-text); }
+.bar__meta {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  font-family: var(--font-body);
+  font-size: var(--fs-label);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--mute);
+  font-weight: var(--fw-medium);
+}
+.bar__meta b { color: var(--text); font-weight: var(--fw-medium); }
+.bar__tag {
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-pill);
+  padding: 3px 7px;
+  font-family: var(--font-body);
+  font-size: var(--fs-label);
+  letter-spacing: 0;
+  color: var(--mute);
+  text-transform: none;
+  font-weight: var(--fw-medium);
+}
+.bar__avatar {
+  width: 26px; height: 26px;
+  border-radius: var(--r-1);
+  background: var(--raise);
+  display: grid; place-items: center;
+  font-family: var(--font-body);
+  font-size: 11px;
+}
+
+/* ── 4. Button ──────────────────────────────────────────────────────────── */
+
+/* `justify-content` matters only when something stretches a button, and one
+   thing does: `.survey__foot` is a column flex, so its `align-items: stretch`
+   made the audience's **Answer** full width with its label in the left corner —
+   at 390px an oblong grey box with grey text at the left, sitting three rows
+   above the ask box, which is an oblong grey box with grey text at the left.
+   A person on a phone reads the disabled primary control of every live survey
+   as a second text field and tries to type their answer into it. The label
+   belongs in the middle of a button whatever width the button is given, so this
+   goes on `.btn` rather than on the one container that exposed it: a button
+   sized to its own content is unchanged, and the next screen that stretches one
+   is correct without having to know about this. (2026-09-17, reading the sweep after the cascade
+   fix — the same control the testing policy already records for shipping a dead button in
+   full amber, found the same way and still not by a test.) */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-2);
+  border-radius: var(--r-2);
+  padding: 10px 15px;
+  font-size: var(--fs-body);
+  font-weight: var(--fw-semibold);
+  white-space: nowrap;
+  transition: filter var(--dur), background var(--dur), color var(--dur);
+}
+/* Button tiers (2026-10-06, owner: "make design tokens consistent").
+   Three variants, one rule each for rest, hover and disabled, and none of them
+   scoped to `.screen`. They were, as the first repair for the reset's cascade
+   bug, and that scope is what broke them inside Clerk's organization modal: the
+   API-token and logo pages render there, outside `.screen`, so an enabled
+   primary had no fill, no colour and no visible hover while its disabled twin
+   (a ghost) kept a border. The reset now carries zero specificity, so the scope
+   protected nothing.
+   - primary: the one action a group exists for. Amber fill; hover brightens.
+   - ghost (secondary): an action that does something. Hairline; hover fills.
+   - quiet (tertiary): only an icon-only button with an aria-label or a toggle
+     in a panel's own head (2026-11-07; tests/unit/kit-quiet.test.ts). Text
+     only; hover fills like ghost, so every enabled button answers the pointer
+     the same way. Text navigation and Cancel are ghost, never quiet.
+   The hover fill is `--hover`, a tint of the text colour, not a surface step:
+   `--panel-2` was nearly invisible on the page and on a panel alike.
+   Disabled: every variant goes inert and stays its own variant — a button never
+   changes variant because it is disabled.
+   - danger (destructive secondary, 2026-10-06): ghost's twin for an action that
+     ends something people are using. Rose text and hairline at rest, so it is
+     findable without a hover; the hover fills with rose's own tint; disabled is
+     ghost's disabled exactly. Not a fourth weight: it sits where a ghost would,
+     and a group's one primary stays amber. First home: Close room in the
+     meeting panel and its confirmation (owner: "make Close room clear, maybe
+     red"). `design/README.md` lists every place --rose may appear. */
+.btn--primary { background: var(--amber); color: var(--amber-ink); }
+.btn--primary:hover:not(:disabled) { filter: brightness(1.08); }
+.btn--ghost { color: var(--text); box-shadow: inset 0 0 0 1px var(--line-strong); }
+.btn--ghost:hover:not(:disabled) { background: var(--hover); }
+.btn--danger { color: var(--rose); box-shadow: inset 0 0 0 1px var(--rose); }
+.btn--danger:hover:not(:disabled) { background: var(--rose-hover); }
+.btn--quiet { color: var(--mute); }
+.btn--quiet:hover:not(:disabled) { color: var(--text); background: var(--hover); }
+.btn:focus-visible { outline: 2px solid var(--amber-text); outline-offset: 2px; }
+.btn--sm { padding: 8px 12px; font-size: var(--fs-body-s); }
+.btn--tap { min-height: var(--tap); }
+/* 2026-09-16: Answer with no choice and Launch beside a live survey looked
+   enabled. Disabled buttons use inert tokens; each variant's hover excludes
+   them so its enabled appearance stays intact (including the primary fill). */
+.btn:disabled { color: var(--faint); cursor: not-allowed; }
+.btn--primary:disabled { background: var(--panel); color: var(--mute); box-shadow: inset 0 0 0 1px var(--line); }
+.btn--ghost:disabled, .btn--danger:disabled { box-shadow: inset 0 0 0 1px var(--line); }
+
+/* The existing action primitive keeps its class name; its text uses the reading face. */
+.mono-action {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  font-family: var(--font-body);
+  font-size: var(--fs-body-s);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--mute);
+  border-bottom: 1px solid var(--line-strong);
+  padding-bottom: 1px;
+  transition: color var(--dur), border-color var(--dur);
+  font-weight: var(--fw-medium);
+}
+.mono-action:hover { color: var(--amber-text); border-color: var(--amber-text); }
+.mono-action--icon {
+  display: grid;
+  place-items: center;
+  width: var(--tap);
+  height: var(--tap);
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-2);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+.mono-action--icon:hover { background: var(--hover); }
+
+/* The same control with its name showing. `--icon` is a fixed 44px square and
+   nothing else fits in it: the moderator's Approve, Reject and Ban were built
+   with it *and* a visible label, so every label overflowed its box and printed
+   across the button beside it — "APPROVREJECT BAN" (`2026-09-04`). A labelled
+   action sizes to its word and keeps the 44px height a thumb needs. */
+.mono-action--btn {
+  min-height: var(--tap);
+  padding: 0 var(--s-4);
+  border: 0;
+  border-radius: var(--r-2);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  white-space: nowrap;
+}
+.mono-action--btn:hover { background: var(--hover); }
+
+/* Destructive on hover, one of the places --rose is allowed (`design/README.md`;
+   `.btn--danger` above is the at-rest form). A ban reaches every room the workspace owns and takes the person's questions
+   down with it; sitting quietly next to Reject in the same grey, one slip apart,
+   it did not look like what it is. */
+.mono-action--danger:hover {
+  color: var(--rose);
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--rose);
+}
+.mono-action--icon.is-done {
+  color: var(--amber-text);
+  box-shadow: inset 0 0 0 1px var(--amber);
+}
+.mono-action--icon.is-done .icon { animation: confirm-pop calc(var(--dur) * 2) var(--ease); }
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ── 5. Panel — any surface that holds content ──────────────────────────── */
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--r-3);
+  overflow: hidden;
+}
+.panel--flat { background: transparent; }
+.panel__head {
+  display: flex;
+  align-items: center;
+  gap: var(--s-4);
+  padding: var(--s-4) var(--s-6);
+  border-bottom: 1px solid var(--line);
+}
+.panel__head--lit { background: linear-gradient(180deg, var(--amber-panel-wash), transparent); }
+.panel__title { font-family: var(--font-display); font-weight: var(--fw-semibold); font-size: var(--fs-display-s); margin: 0; }
+.panel__split {
+  display: grid;
+  grid-template-columns: minmax(0, auto) 1px minmax(0, 1fr);
+}
+.panel__split--balanced { grid-template-columns: minmax(0, 1fr) 1px minmax(0, 1fr); }
+.panel__rule { background: var(--line); }
+.panel__pane { padding: var(--s-6) var(--s-7); }
+.panel__pane--divided { border-top: 1px solid var(--line); }
+.panel__subtitle { margin: 0; font-family: var(--font-display); font-size: var(--fs-display-xs); font-weight: var(--fw-semibold); }
+.panel__note { margin: 0; color: var(--mute); font-size: var(--fs-body-s); }
+/* A vendor's own control in a panel: Google's Sign in with Google button on
+   the Meet panel (2026-10-06). Its frame arrives after the page, so the row is
+   reserved at the tap height and nothing under it moves. Nothing inside is
+   styled — the vendor's branding rules own the button. `color-scheme: light`
+   matches the vendor document's own (it declares none): when a frame's
+   element and document disagree the browser paints the frame on an opaque
+   canvas, a white box around the button on the dark palette. */
+.panel__vendor { display: flex; align-items: center; min-width: 0; min-height: var(--tap); color-scheme: light; }
+
+/* The room note's panel inset; InlineEdit also serves the adjacent name. */
+.room-description {
+  padding: var(--s-5) var(--s-7) var(--s-6);
+  border-top: 1px solid var(--line);
+}
+.inline-edit {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+}
+/* The trigger sits beside the label. `__text` no longer takes `flex: 1` in a
+   row with it: that made a two-character answer span the card and strand the
+   pencil at the far edge (`2026-09-19`, seen on a production console). */
+.inline-edit__head { display: flex; align-items: center; gap: var(--s-2); }
+.inline-edit__text {
+  min-width: 0;
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  color: var(--text);
+  white-space: pre-wrap;
+}
+/* What an empty value says is read, so it takes readable ink: --faint is
+   2.81:1 on the dark panel (design review `2026-11-06`). */
+.inline-edit__empty {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+  color: var(--mute);
+}
+.inline-edit__form { display: flex; flex-direction: column; gap: var(--s-3); }
+.inline-edit__form textarea.field__input { height: auto; min-height: 88px; resize: vertical; }
+
+/* ── 6. Marquee — the join code. The one thing a room must read and type. ── */
+
+.marquee { display: flex; flex-direction: column; gap: var(--s-3); }
+.marquee--with-aside { container: marquee / inline-size; }
+.marquee__display { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-5); align-items: center; }
+.marquee__aside { width: 112px; }
+.marquee__aside .qr__code { width: 112px; height: 112px; }
+/* The six cells sit beside the secondary 112px QR with a 16px gap, so the
+   threshold leaves them 288px. Their natural width is 330px (6 x 50px + 5 x
+   6px), so they shrink here, on purpose and by default: a flex item's
+   automatic minimum is its content, and the content is one 30px glyph. Measured
+   2026-09-20 on the configured landing at 1100-1920px, where the hero column
+   pins the marquee at 427.6px: cells 44.9px, a 16px gap to the QR, no cell
+   overflow and no page overflow at 390/720/721/800/900/1000/1100/1280/1440/1920.
+   Do not give these cells flex: none or flex-shrink: 0 - they are digits, and
+   the kit's rule that a number is a token would otherwise apply, which is what
+   would put the sixth character under the QR. Narrow hero columns stack too;
+   viewport width alone cannot promise room. */
+@media (min-width: 721px) {
+  @container marquee (min-width: 416px) {
+    .marquee__display { grid-template-columns: minmax(0, 1fr) 112px; }
+  }
+}
+.marquee__cells { display: flex; gap: var(--s-2); }
+.marquee__cell {
+  width: 50px; height: 64px;
+  display: grid; place-items: center;
+  border-radius: var(--r-2);
+  background: var(--house);
+  box-shadow: inset 0 0 0 1px var(--line-strong), inset 0 14px 26px var(--amber-marquee-wash);
+  font-family: var(--font-display);
+  font-weight: var(--fw-semibold);
+  font-size: var(--fs-numeral-l);
+  color: var(--amber-text);
+  text-shadow: 0 0 16px var(--amber-glow);
+  font-variant-numeric: tabular-nums;
+}
+/* The address is a token, not prose. `.screen` sets `overflow-wrap: anywhere`
+   so person-authored text always wraps; a URL is a machine label and opts out,
+   exactly as `.room-brand__address` does on the wall. It also refuses to
+   shrink: the foot is a flex row whose sibling is a sentence, so the sentence
+   is what gives way. Measured 2026-09-20 on the configured landing by removing
+   this rule from the running page and counting the address's line boxes: from
+   800px to 2560px it broke in two, rendering `localhost:3000/r/AS` over `KONE`
+   at 1280px and above. Below 720px the `max-width: 720px` block already gives
+   the foot its own wrapped row, so the address fitted there and the defect was
+   invisible on a phone — which is where it was reviewed. With the rule it is
+   155px on one line at every width from 390 to 2560, in both palettes, with no
+   page overflow. The cells above it are the opposite case and must keep
+   shrinking: see the note on `.marquee__cell` and its unit pin. */
+.marquee__url { flex: none; white-space: nowrap; }
+/* The configured landing's way in sits in this row, where the address sits on
+   an unconfigured one. A control must not be squeezed by the sentence that
+   explains it, and `.btn` is already a registered `nowrap` exception, so a
+   shrinking button overflows its own label rather than wrapping it — worse than
+   either. This `flex: none` is the control's alone: the six code cells a few
+   lines above shrink on purpose, and the comment there says why at length.
+   (`2026-09-21`.) */
+.marquee__foot > .btn { flex: none; }
+.marquee__foot {
+  display: flex; align-items: center; gap: var(--s-3);
+  font-family: var(--font-body);
+  font-size: var(--fs-body-s);
+  color: var(--mute);
+}
+/* Unlit: no room is open. Same cells, no light in them. */
+.marquee--unlit .marquee__cell {
+  width: 44px; height: 56px;
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-size: 26px;
+  color: var(--raise);
+  text-shadow: none;
+}
+
+/* ── 7. Meter — a counted fact: label, numeral, optional track ───────────── */
+
+.meter { display: flex; flex-direction: column; gap: var(--s-1); }
+/* The one numeral that is not a column: a meter's figure stands alone under its
+   label, so it takes the display voice the approved H1 prototype drew it in
+   (Bricolage 600 at 26px; the reading face at 400 read as body text beside the
+   titles). Columns of figures stay in the reading face with tabular figures.
+   A unit or a capacity rides in a `small` in the reading face. (2026-09-18.) */
+.meter__value {
+  font-family: var(--font-display);
+  font-size: var(--fs-numeral-m);
+  font-weight: var(--fw-semibold);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.meter__value small { margin-left: var(--s-1); font-family: var(--font-body); font-size: var(--fs-body-s); font-weight: var(--fw-regular); color: var(--mute); }
+.meter__track { height: 3px; border-radius: 2px; background: var(--raise); overflow: hidden; margin-top: var(--s-1); }
+/* A bar is data, so it wears the data ink, never the accent: amber is for the
+   one primary action in a group, the join code and live (owner, `2026-11-07`,
+   design review call 1: on a healthy console amber said press, live, waiting,
+   pinned, data, setting-on and correct, and so said nothing in particular). */
+.meter__fill { display: block; height: 100%; background: var(--data-ink); }
+.meter--alert .meter__value { color: var(--amber-text); }
+.meters { display: grid; grid-template-columns: repeat(var(--meter-cols, 4), minmax(0, 1fr)); gap: var(--s-6) var(--s-5); align-content: center; }
+.meters--quiet .meter__value { font-size: var(--fs-display-xs); }
+
+/* ── 8. Table — the room list. Columns are set per table with --cols. ───── */
+
+.table { display: flex; flex-direction: column; }
+.table__head,
+.table__row {
+  display: grid;
+  grid-template-columns: var(--cols);
+  gap: var(--s-5);
+  align-items: center;
+}
+.table__head { padding: var(--s-3) var(--s-6); background: var(--panel); border-bottom: 1px solid var(--line); }
+.table__row {
+  width: 100%;
+  text-align: left;
+  padding: var(--s-4) var(--s-6);
+  border-bottom: 1px solid var(--line);
+  transition: background var(--dur);
+}
+.table__row:last-child { border-bottom: 0; }
+/* Invoices: amounts keep their column; names and service text take the wrap.
+   ch widths measured in Figtree; dates fit 16 Nov 2026 at body-s. Phone rows
+   move their date above the document and actions below it. */
+.table--invoices { min-width: 0; overflow-wrap: anywhere; font-size: var(--fs-body); font-variant-numeric: tabular-nums; }
+.table--invoices .table__head > :nth-child(3) { text-align: right; }
+.table--invoices :is(.table__row, .table__head) {
+  grid-template-columns: var(--invoice-date-width) minmax(0, 1fr) var(--invoice-amount-width) var(--invoice-actions-width);
+  gap: var(--s-3); align-items: start;
+}
+.table__invoice-date { font-size: var(--fs-body-s); color: var(--mute); }
+.table__invoice-document, .table__invoice-actions { min-width: 0; display: flex; flex-direction: column; gap: var(--s-2); }
+.table__invoice-amount { font-variant-numeric: tabular-nums; text-align: right; }
+.table__row--correction { background: var(--panel-2); }
+.table--invoices .table__row--correction:hover { background: var(--panel-2); }
+/* A boxed action on the nested correction ground lifts to the panel on hover.
+   The shared tint over --panel-2 put light accent text at 4.44:1, under the
+   4.5:1 floor (turn 3 capture, 2026-11-16); on --panel it is 5.93:1 light and
+   9.88:1 dark. */
+.table--invoices .table__row--correction .mono-action--btn:hover { background: var(--panel); }
+.panel__rows { margin: 0; min-width: 0; overflow-wrap: anywhere; font-size: var(--fs-body); }
+.choices--radio { border: 0; padding: 0; min-width: 0; }
+.choices--radio legend { margin-bottom: var(--s-3); }
+.choice__radio { width: var(--s-5); height: var(--s-5); margin: 0; accent-color: var(--text); }
+.panel__rows-item { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: var(--s-4); padding-block: var(--s-3); }
+.panel__rows-item dd { margin: 0; min-width: 0; }
+.panel__rows-item + .panel__rows-item { border-top: 1px solid var(--line); }
+.filters__summary { display: flex; align-items: center; gap: var(--s-2); min-height: var(--tap); cursor: pointer; list-style: none; font-size: var(--fs-body); color: var(--text); }
+.filters__summary::-webkit-details-marker { display: none; }
+.filters__summary > .icon:last-child { margin-left: auto; }
+.filters[open] .filters__summary > .icon:last-child { transform: rotate(180deg); }
+.filters__body { padding-top: var(--s-3); }
+.field__columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-4); }
+@media (max-width: 720px) {
+  .field__columns { grid-template-columns: minmax(0, 1fr); }
+  .table--invoices .table__head { display: none; }
+  .table--invoices .table__row { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+  .table__invoice-date { grid-column: 1 / -1; }
+  .table__invoice-actions { grid-column: 1 / -1; }
+  .panel__rows-item { grid-template-columns: minmax(0, 1fr); gap: var(--s-2); }
+}
+.table__row:hover { background: var(--panel); }
+.table__row:focus-visible { outline-offset: -2px; }
+.table__name { font-size: var(--fs-body); min-width: 0; }
+.table__code { font-family: var(--font-display); font-size: var(--fs-body-s); letter-spacing: var(--ls-code); color: var(--mute); font-weight: var(--fw-medium); }
+.table__num  { font-family: var(--font-body); font-size: var(--fs-body-s); font-variant-numeric: tabular-nums; }
+.table__meta { font-family: var(--font-body); font-size: var(--fs-caption); color: var(--mute); }
+.table__chev { color: var(--faint); }
+
+/* A linked row and its actions are siblings, never a button inside an anchor.
+   Only the trigger occupies the grid; the native top layer owns its popover. */
+.table__row--actions { grid-template-columns: minmax(0, 1fr) var(--tap); }
+.table__link { display: grid; grid-template-columns: var(--cols); gap: var(--s-5); align-items: center; min-width: 0; min-height: var(--tap); }
+.table__actions { display: contents; }
+.table__actions > .more { grid-column: 2; grid-row: 1; }
+.table__actions > .field__error { grid-column: 1 / -1; }
+.table__name .lamp { display: inline-block; margin-right: var(--s-3); }
+.table__row--actions .table__meta { color: var(--mute); }
+
+/* ── 9. Question row — rank gutter, the question, its state ─────────────── */
+
+/* Three columns, and every child placed by hand: rank · the question with its
+   meta and actions · the vote. The middle spans two rows so the right column
+   can hold the vote on top and the row's `…` at the bottom, level with the
+   last line of actions (§ 9b). `row-gap` is 0 so a row without a `…` sees no
+   empty second track. */
+.qrow {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) 46px;
+  column-gap: var(--s-3);
+  row-gap: 0;
+  align-items: start;
+  padding: var(--s-4) var(--s-5);
+  border-bottom: 1px solid var(--line);
+}
+.qrow__main { grid-column: 2; grid-row: 1 / 3; min-width: 0; }
+.qrow > .vote { grid-column: 3; grid-row: 1; }
+.qrow__rank {
+  grid-column: 1;
+  grid-row: 1;
+  font-family: var(--font-body);
+  font-size: var(--fs-body-s);
+  font-variant-numeric: tabular-nums;
+  color: var(--mute);
+  padding-top: 2px;
+}
+.qrow__text { font-size: var(--fs-body); line-height: var(--lh-body); }
+.qrow__comment { margin-top: var(--s-4); padding-left: var(--s-4); border-left: 2px solid var(--line-strong); }
+.qrow__comment--answered { border-left-color: var(--mint); }
+.qrow__comment--answered > .label { color: var(--mint); }
+.qrow__comment-form { display: flex; flex-direction: column; gap: var(--s-3); max-width: var(--measure-survey); }
+.qrow__comment-form textarea.field__input { height: auto; min-height: 88px; resize: vertical; }
+.qrow__comment-hint { display: inline-flex; align-items: baseline; gap: var(--s-2); }
+.qrow__comment-text { margin: var(--s-1) 0 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: var(--lh-body); }
+.qrow__meta { display: flex; align-items: center; gap: var(--s-2); flex-wrap: wrap; margin-top: var(--s-2); }
+.qrow__by { font-family: var(--font-body); font-size: var(--fs-label); color: var(--mute); }
+/* The decisions a moderator can take on this question. Under the text rather
+   than beside the vote: a moderator works down a column, and a control that
+   moved with the length of the question is one they would have to hunt for. */
+.qrow__actions { display: flex; align-items: center; gap: var(--s-3); flex-wrap: wrap; margin-top: var(--s-3); }
+
+/* ── 9b. More — the row's overflow: rare or destructive, behind one control ─ */
+
+/* Ban used to be a button in the row, one thumb's width from Mark answered,
+   and it fired on the tap. It reaches every room the workspace owns and takes
+   the person's questions down in the same transaction, so it now sits behind
+   `.more` (a 44px `…`) and asks first (`2026-09-16`).
+
+   The `…` sits in the vote's column, at the bottom, so it shares a line with
+   the last of the routine verbs and never costs them their line: on a phone
+   the actions column is ~250px, and Approve · Reject · `…` in one flex row
+   did not fit — the `…` dropped to a line of its own (`2026-09-16`, seen the
+   day it shipped). Under the vote it is also the farthest point from Approve,
+   so the pointer still has to travel.
+
+   What opens uses the native top layer. Overflow on the panel, row or segmented
+   control cannot clip it, and opening it adds no grid track. The same Overlay
+   primitive presents confirmations as modal dialogs.
+
+   Its top margin is the action row's own gap. A one-line question's row is
+   shorter than the vote and the `…` stacked, so the grid packed them with no
+   space and the two boxes read as one (`2026-09-25`, the owner's screenshot);
+   stacked controls now sit as far apart as side-by-side ones. When the row is
+   taller — wrapped text on a phone — the `…` still bottom-aligns with the last
+   line of verbs and the margin is spare. */
+.qrow > .more { grid-column: 3; grid-row: 2; align-self: end; justify-self: end; margin-top: var(--s-3); }
+.more[aria-disabled="true"], .btn[aria-disabled="true"] { cursor: not-allowed; color: var(--mute); }
+
+/* One border belongs to the floating surface. Its ordinary links/buttons keep
+   their glyphs and target sizes, without a second box around every item. */
+.overlay {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: var(--s-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-3);
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  overflow: auto;
+  max-width: calc(100dvw - var(--s-5) * 2);
+  max-height: calc(100dvh - var(--s-5) * 2);
+}
+/* Keep display:none from the platform for closed surfaces. An unconditional
+   display:flex here would override the UA hiding rule and expose every menu. */
+.overlay--popover:popover-open, .overlay--dialog[open] {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+}
+.overlay--popover {
+  width: max-content;
+  max-width: min(var(--measure-popover), calc(100dvw - var(--s-5) * 2));
+  position-area: bottom span-left;
+  position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline, bottom, top;
+  margin: var(--s-2);
+}
+.overlay--popover > :is(.btn, .mono-action) {
+  justify-content: flex-start;
+  min-height: var(--tap);
+  width: 100%;
+  padding: var(--s-3) var(--s-4);
+  border: 0;
+  box-shadow: none;
+  white-space: normal;
+  text-align: left;
+}
+.screen .overlay--popover > .btn--primary {
+  background: transparent;
+  color: var(--text);
+}
+.overlay--popover > :is(.btn, .mono-action):hover:not(:disabled) { background: var(--hover); filter: none; }
+/* A destructive item keeps rose at rest in a menu too (the dashboard's Close
+   room, `2026-11-07`), and answers the pointer with rose's own tint. */
+.overlay--popover > .btn--danger:hover:not(:disabled) { background: var(--rose-hover); }
+.overlay--dialog {
+  inset: 0;
+  margin: auto;
+  width: min(var(--measure-dialog), calc(100dvw - var(--s-5) * 2));
+  padding: var(--s-6);
+}
+.overlay--dialog[open] { gap: var(--s-5); }
+.overlay--wide { width: min(var(--measure-dialog-wide), calc(100dvw - var(--s-5) * 2)); }
+.overlay--wide .compare { gap: var(--s-4); }
+.overlay--wide .compare__col { min-width: 0; padding: var(--s-5); gap: var(--s-2); }
+.compare__line { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s-3); }
+.compare__line > :first-child { flex: none; }
+/* Buyer names are person-written text; the value must shrink and wrap rather
+   than borrow the amount-only line's nonshrinking width. */
+.compare__line > :last-child { flex: 0 1 auto; min-width: 0; overflow-wrap: anywhere; text-align: right; font-variant-numeric: tabular-nums; }
+/* Every dialog's head: its title and an icon-only close beside it, so a dialog
+   is never closed only from its footer (the design method, `2026-11-03`). The
+   title keeps whatever voice its caller gives it; the close is the kit's 44px
+   icon control and sits at the head's top edge. */
+.overlay__head { display: flex; align-items: flex-start; gap: var(--s-4); }
+.overlay__title { flex: 1; min-width: 0; align-self: center; }
+.overlay__close { flex: none; }
+.overlay--dialog::backdrop { background: var(--overlay-backdrop); }
+.overlay--dialog .cluster > :is(.btn, .mono-action) {
+  white-space: normal;
+  min-height: var(--tap);
+}
+
+/* Pinned is a state, not an action: a neutral wash and the rank's own ink,
+   with the chip saying "Up next" (`2026-11-07`, call 1). */
+.qrow--pinned { background: linear-gradient(90deg, var(--pinned-wash), transparent 70%); }
+.qrow--answered .qrow__rank { color: var(--mint); }
+
+/* ── 10. Vote — the participant's whole power, in 46px ──────────────────── */
+
+.vote {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 46px;
+  min-height: var(--tap);
+  padding: var(--s-2) 0;
+  border-radius: var(--r-2);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  color: var(--mute);
+  transition: background var(--dur), color var(--dur), box-shadow var(--dur), transform var(--dur);
+}
+.vote .icon { transition: transform var(--dur) var(--ease); }
+.vote b {
+  font-family: var(--font-body);
+  font-size: var(--fs-numeral-s);
+  font-weight: var(--fw-regular);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+.vote:hover { box-shadow: inset 0 0 0 1px var(--mute); }
+.vote:active { transform: scale(.96); }
+.vote.is-on {
+  background: var(--amber-dim);
+  box-shadow: inset 0 0 0 2px var(--amber);
+  color: var(--amber-text);
+}
+.vote.is-on .icon { animation: vote-pop calc(var(--dur) * 2) var(--ease); }
+.vote.is-on b { color: var(--amber-text); }
+/* `aria-disabled` while a vote saves: the button refuses the press but keeps
+   focus, which `disabled` would drop to the page (L35, BACKLOG 35). */
+.vote:disabled, .vote[aria-disabled="true"] { opacity: .35; cursor: default; }
+/* A focused one keeps its full strength: opacity dims an outline with its box,
+   and a saving vote's ring read 1.66:1 in light and 2.28:1 in dark (review
+   013-31). The press is still ignored; a pointer press shows no ring and dims. */
+.vote[aria-disabled="true"]:focus-visible { opacity: 1; }
+/* On a member's screen nobody votes, so the column is the count as plain
+   tabular text under its arrow: no edge, no hover, nothing that looks
+   pressable (owner, `2026-11-07`, design review call 4). */
+.vote--count, .vote--count:hover { box-shadow: none; cursor: default; }
+.vote--count:active { transform: none; }
+.vote:disabled:hover, .vote[aria-disabled="true"]:hover { box-shadow: inset 0 0 0 1px var(--line-strong); }
+
+@keyframes confirm-pop {
+  0% { transform: scale(.7); }
+  55% { transform: scale(1.2); }
+  100% { transform: scale(1); }
+}
+
+@keyframes vote-pop {
+  0% { transform: translateY(0) scale(.8); }
+  50% { transform: translateY(-3px) scale(1.25); }
+  100% { transform: translateY(0) scale(1); }
+}
+
+/* ── 11. Chip — a state a participant can see, never a decoration ───────── */
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-1);
+  padding: 3px 8px;
+  border-radius: var(--r-pill);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  font-family: var(--font-body);
+  font-size: var(--fs-label);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--mute);
+  font-weight: var(--fw-medium);
+}
+.chip--live { background: var(--amber-dim); box-shadow: inset 0 0 0 1px var(--amber-ring); color: var(--amber-text); }
+.chip--answered { box-shadow: inset 0 0 0 1px var(--mint-ring); color: var(--mint); }
+
+/* The inline "on air" marker used in a panel head. */
+.onair {
+  display: inline-flex; align-items: center; gap: var(--s-2);
+  font-family: var(--font-body);
+  font-size: var(--fs-label);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--amber-text);
+  font-weight: var(--fw-semibold);
+}
+
+/* ── 12. Tabs ───────────────────────────────────────────────────────────── */
+
+.tabs { display: flex; padding: 0 var(--s-5); border-bottom: 1px solid var(--line); background: var(--house); flex: none; }
+.tab {
+  padding: var(--s-3) 0 9px;
+  margin-right: var(--s-7);
+  margin-bottom: -1px;
+  border-bottom: 2px solid transparent;
+  font-family: var(--font-body);
+  font-size: var(--fs-body-s);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--mute);
+  transition: color var(--dur);
+  font-weight: var(--fw-medium);
+}
+/* Where you are is drawn in neutral ink; the accent is for what can be
+   pressed. The public phone had two "selected" styles 80px apart — Live /
+   Answered in a neutral fill, Top / Recent in amber (design review
+   `2026-11-06`). */
+.tab[aria-selected="true"] { color: var(--text); border-bottom-color: var(--text); }
+/* Member view navigation is a segment of real links, not a client tab panel.
+   Sentence-case labels keep both 44px targets together on a 390px phone. */
+.tabs--segmented { min-width: 0; width: fit-content; max-width: 100%; padding: 0; border: 1px solid var(--line-strong); border-radius: var(--r-2); background: var(--panel); overflow: hidden; }
+.tabs--segmented .tab { display: inline-flex; align-items: center; justify-content: center; min-width: var(--tap); min-height: var(--tap); margin: 0; padding: var(--s-2) var(--s-3); border: 0; font-family: var(--font-body); font-size: var(--fs-body-s); letter-spacing: 0; text-transform: none; color: var(--mute); }
+.tabs--segmented .tab + .tab { border-left: 1px solid var(--line-strong); }
+.tabs--segmented .tab[aria-current="page"], .tabs--segmented .tab[aria-pressed="true"] { color: var(--text); background: var(--raise); }
+/* `[aria-disabled]` carries the same paint as `:disabled`, because a control
+   that must stay focusable cannot use the real attribute: the moderation
+   chooser hands the native dialog its focus back, and a disabled button is
+   blurred before `showModal()` can record it. A refusal that looks enabled is
+   the defect the testing policy already collected a receipt for. */
+.tabs--segmented .tab:disabled, .tabs--segmented .tab[aria-disabled="true"] { color: var(--faint); cursor: not-allowed; }
+/* The container clips to its own radius, so a ring drawn 2px outside the
+   control is thrown away. Paint it inside, as .table__row already does. */
+.tabs--segmented .tab:focus-visible { outline-offset: -2px; }
+
+/* The view strip owns the following gap, for both empty and populated feeds. */
+.roomviews { display: flex; padding: var(--s-3) var(--s-5) var(--s-5); background: var(--house); flex: none; }
+
+/* ── 13. Room head — the phone's status strip ───────────────────────────── */
+
+.roomhead {
+  display: flex; flex-direction: column; gap: var(--s-3);
+  padding: var(--s-4) var(--s-5) var(--s-4);
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+  flex: none;
+}
+.roomhead__top { flex-wrap: nowrap; }
+.roomhead__top .tabs--segmented { flex: none; margin-left: auto; }
+.roomhead__name {
+  font-family: var(--font-display);
+  font-weight: var(--fw-semibold);
+  font-size: var(--fs-display-xs);
+  line-height: var(--lh-tight);
+  min-width: 0;
+}
+.strip { display: flex; gap: var(--s-5); }
+.strip__stat {
+  display: flex; align-items: baseline; gap: var(--s-2);
+  font-family: var(--font-body);
+  font-size: var(--fs-label);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--mute);
+  font-weight: var(--fw-medium);
+  font-variant-numeric: tabular-nums;
+}
+.strip__stat b { font-size: var(--fs-numeral-s); font-weight: var(--fw-regular); letter-spacing: 0; color: var(--text); }
+
+/* ── 14. Field — ask a question. The only text input in Phase 1. ────────── */
+
+.field {
+  display: flex; flex-direction: column; gap: var(--s-2);
+  min-width: 0;
+  padding: var(--s-3) var(--s-4) var(--s-4);
+  padding-bottom: max(var(--s-4), env(safe-area-inset-bottom));
+  background: var(--panel);
+  border-top: 1px solid var(--line);
+  flex: none;
+}
+.field__row { display: flex; gap: var(--s-3); align-items: flex-start; min-width: 0; }
+.field__input {
+  min-height: var(--tap);
+  flex: 1; min-width: 0;
+  box-sizing: border-box;
+  height: var(--tap);
+  padding: 11px 12px;
+  border: 0;
+  border-radius: var(--r-2);
+  background: var(--house);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  color: var(--text);
+  resize: none;
+}
+/* A placeholder is read before anything is typed, so it takes readable ink:
+   --faint measured 2.81:1 on the dark panel and 3.63:1 on the light one, under
+   the 4.5:1 text needs (design review `2026-11-06`). */
+.field__input::placeholder { color: var(--mute); }
+/* Two pixels of the readable accent, the width of Clerk's field and tag-input
+   rings (theirs sit outside the edge); this one is inside the field, so no
+   container clips it and it never meets the send button beside it. One `--amber` pixel replaced the resting edge with a
+   fainter one in light (1.63:1). */
+.field__input:focus { outline: none; box-shadow: inset 0 0 0 2px var(--amber-text); }
+.field__send { height: var(--tap); padding: 0 15px; border-radius: var(--r-2); background: var(--amber); color: var(--amber-ink); font-weight: var(--fw-semibold); }
+/* The kit's other amber-filled control, and until round 15 the only one with no
+   disabled state. That was invisible while the tag-scoped reset was beating this
+   rule — the dead Ask had no fill because *nothing* here had a fill. Lowering the
+   reset gave every enabled control its paint back and the closed room's resting
+   **Ask** with it: full amber, the brightest thing on a screen whose own meta line
+   invites people back to read. They tap it and nothing happens. Same two tokens as
+   `.btn--primary:disabled`, because a filled control that cannot be pressed should
+   look the same whichever component it came from. (`2026-09-17`, round 15.) */
+.field__send:disabled { background: var(--raise); color: var(--mute); }
+.field__meta {
+  display: flex; align-items: center; justify-content: space-between;
+  /* The gap is what keeps the note clear of the counter once the note wraps. */
+  gap: var(--s-4);
+  font-family: var(--font-body);
+  font-size: var(--fs-label);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--mute);
+  font-weight: var(--fw-medium);
+}
+.field__you { color: var(--mute); border-bottom: 1px solid var(--line-strong); }
+
+/* The counter never shrinks and never wraps: it is the shortest thing in the
+   row and the only one whose meaning depends on staying one token. `0/300`
+   broken across two lines reads as a thirty-character limit. The note beside
+   it takes whatever is left and wraps, which is what it is for; the gap that
+   keeps them apart is on `.field__meta` above, so this file keeps one rule per
+   selector and the row's spacing stays where the row is. Tabular figures so the
+   number does not shift under the thumb as it counts up. (2026-09-17.) */
+.field__count { flex: none; white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* At the limit the readout turns to full ink, so `300/300` is not the same
+   grey as `0/300` (design review `2026-11-06`). Not rose: nothing was refused,
+   the field simply takes no more, and rose is for a refusal (§ 14). */
+.field__count--full { color: var(--text); }
+
+/* A refusal the person has to act on — the room is full, the text is too long.
+   It sits in the field's own meta row. --rose appears here and on destructive
+   controls only (`design/README.md` lists them). Added 2026-08-27, building 004. */
+.field__error { color: var(--state-error); }
+
+/* The same field where it belongs to a page rather than to the foot of a
+   screen: naming a room before it opens. It gives up the bar's surface and its
+   border, keeps the input and the 44px target. Added 2026-08-27, building 004
+   — the host has to name a room, and a one-off input in a screen is a bug. */
+.field--inline { padding: 0; background: none; border-top: 0; gap: var(--s-2); }
+.field--inline .field__row { align-items: center; }
+.field--inline .field__input { max-width: 320px; }
+/* Native date masks have an intrinsic width. Bound the form to its column
+   before resolving the inputs' percentage widths, at every viewport size. */
+.field--stacked { min-width: 0; max-width: 100%; }
+.field--stacked .field__row, .field--stacked .field__meta { flex-direction: column; align-items: stretch; gap: var(--s-3); }
+.field--stacked .field__input { width: 100%; max-width: 100%; flex: 0 1 auto; }
+.field__group { display: flex; flex-direction: column; gap: var(--s-2); min-width: 0; }
+.field__group--action { flex-direction: row; align-items: flex-end; }
+.field__group--action > .field__group { flex: 1; }
+.field--stacked .field__meta { text-transform: none; letter-spacing: 0; }
+
+/* Keep the native date editor and picker, but own the visible affordance on
+   desktop and Android alike. The 44px button occupies the input's reserved
+   end padding; it is outside the label and never covers an editable segment. */
+.field__datetime { display: flex; position: relative; min-width: 0; }
+.field__input--datetime { appearance: none; padding-inline-end: var(--tap); }
+.field__input--datetime::-webkit-calendar-picker-indicator { display: none; }
+.field__picker {
+  position: absolute; inset-inline-end: 0; top: 0;
+  display: grid; place-items: center;
+  width: var(--tap); height: var(--tap);
+  padding: 0; border: 0; border-radius: var(--r-2);
+  background: transparent; color: var(--mute); cursor: pointer;
+}
+.field__picker:hover:not(:disabled) { color: var(--amber-text); }
+.field__picker:disabled { cursor: default; }
+.field__hint { color: var(--mute); font-size: var(--fs-caption); line-height: var(--lh-body); }
+
+/* Clerk's TagInput accepts multiple comma/space/Enter-separated or pasted
+   addresses; its tall container is one field, not a multiline question editor.
+   The appearance class hook gives real descendant/state selectors priority
+   over Clerk's generated focus/hover rules. No nested appearance object: the
+   loaded renderer flattened those and painted the focus ring while idle.
+   The stable Clerk class also reaches dialogs portalled outside .screen. */
+.cl-tagInputContainer.field__input.field__input--addresses {
+  display: flex;
+  flex: none;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  align-content: flex-start;
+  gap: var(--s-2);
+  width: 100%;
+  height: auto;
+  min-height: var(--field-addresses-min-height);
+  padding: var(--s-2) var(--s-3);
+  border: 1px solid var(--line-strong);
+  background: var(--house);
+  box-shadow: none;
+}
+.cl-tagInputContainer.field__input.field__input--addresses:focus-within {
+  box-shadow: 0 0 0 2px var(--amber-text);
+}
+.cl-tagInputContainer.field__input.field__input--addresses > input {
+  flex: 1 1 12ch;
+  align-self: stretch;
+  min-width: 0;
+  height: auto;
+  min-height: var(--tap);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  outline: none;
+}
+/* A native input's auto height does not stretch into a flex container whose
+   only height is a minimum. Derive the empty editor's minimum from that same
+   field size. Once addresses become pills, rows grow and the editor keeps its
+   ordinary tap height; the pills must not stretch to the empty field's height. */
+.cl-tagInputContainer.field__input.field__input--addresses > input:only-child {
+  min-height: calc(var(--field-addresses-min-height) - 2 * var(--s-2) - 2px);
+}
+/* A recipient is small text on Clerk's neutral pill, not text on an amber
+   button. The element-level appearance hook preserves primary button fills. */
+.cl-tagPillContainer.field__address { color: var(--amber-text); }
+
+/* Clerk paints `colorPrimary` as ink, not only as a fill: its navigation, its
+   tabs and its link-styled section actions all take the amber straight into
+   text and glyphs, which is 1.8:1 on the light panel. These pair the readable
+   accent with the same element-level hook the pill uses, so the (0,2,0)+ pair
+   outranks Clerk's own single-class rules without depending on which
+   stylesheet the browser saw last — both sides are unlayered.
+   Measured against the rendered DOM in both palettes rather than read off
+   Clerk's types: the state qualifiers are the whole point, because an
+   unqualified rule would repaint the inactive nav items and the unselected
+   tab, which Clerk draws in its muted foreground and which are correct.
+   Not here: `cl-formButtonPrimary` — Invite and its kind carry the amber as a
+   *fill* with `--amber-ink` on top, which already passes, and giving them the
+   dim accent would erase the one control on the surface that should shout. */
+.cl-navbarButton.clerk-accent.cl-active,
+.cl-tabButton.clerk-accent[aria-selected="true"],
+.cl-profileSectionPrimaryButton.clerk-accent { color: var(--amber-text); }
+/* The section action is the one that also restyles itself: Clerk's ghost button
+   carries `:hover { color: $primaryHover }`, which emotion emits at (0,2,0) and
+   which therefore *ties* the two-class rule above, leaving the winner to
+   whichever stylesheet the browser saw last. Naming the state takes ours to
+   (0,3,0) so a pointer cannot hand the amber fill back. The nav item and the
+   tab need no such pair: both are already (0,3,0) on their state qualifier. */
+.cl-profileSectionPrimaryButton.clerk-accent:hover,
+.cl-profileSectionPrimaryButton.clerk-accent:focus-visible { color: var(--amber-text); }
+/* The active item alone carries a fill, and Clerk's is a 7% ink wash that
+   darkens whatever is under it — which drops the accent to 4.36:1 in the light
+   palette, under the 4.5 this repo holds `--amber-text` to everywhere else.
+   Naming a token surface instead puts the pair back on one
+   `tests/unit/theme-contrast.test.ts` already certifies, rather than adding a
+   Clerk-shaped exception to the floor. The fill has to stay: Clerk marks the
+   active item with `cl-active` and no `aria-current`, so it is the only thing
+   that says which section you are in — which is why this is `--panel` and not
+   `--panel-2`. Clerk builds the navbar out of `colorMuted`, so `--panel-2` is
+   already the surface underneath and naming it again paints the pill out of
+   existence: certified at 4.5 and invisible is not a fix. `--panel` steps away
+   from that surface in both palettes — lighter in light, darker in dark. */
+.cl-navbarButton.clerk-accent.cl-active { background: var(--panel); }
+/* Clerk owns both profile shells and their entry points. Their navigation and
+   close controls share the kit's thumb floor, including portalled modals. Two
+   class selectors beat the vendor's generated single-class geometry. */
+.clerk-tap.clerk-tap { min-width: var(--tap); min-height: var(--tap); }
+
+/* Clerk's edges. Clerk mixes every edge out of `colorBorder` at its own
+   strength: 11 % for a field, 7 % for an outlined button, the "or" line and a
+   section divider. `colorBorder` is `--line-strong`, so on the rendered page a
+   field read 1.12:1 in light and 1.10:1 in dark, "Continue with Google"
+   1.07:1, and the dividers under a profile's sections were gone. Clerk's links
+   were amber on white at 1.51:1 (`2026-11-21`, `tests/e2e/clerk-contrast.auth.spec.ts`,
+   which reads every one of these on the rendered DOM in both palettes at 390
+   and 1440). These rules repaint Clerk's elements with the kit's own values:
+   a control's edge is `--line-strong`, as on `.field__input` and `.btn--ghost`;
+   a line between sections is `--line`; accent ink is `--amber-text`.
+   Specificity is the whole mechanism, because Clerk's styles are unlayered too
+   and arrive in their own stylesheet. Clerk's strongest edge rules are
+   `.x[data-variant="default"]:hover` (0,3,0) on a field and
+   `.x[data-variant="outline"]:focus:not(:focus-visible)` (0,4,0) on a button,
+   so the rest rules here are (0,4,0) and (0,5,0) and every state is covered
+   without naming it. An error, warning or success field keeps Clerk's own
+   coloured ring: `data-feedback` is what draws it. The sign-in code's six
+   boxes are `.cl-input` too, drawn over one invisible input. */
+.cl-input.cl-input[data-variant="default"]:not([data-feedback="error"], [data-feedback="warning"], [data-feedback="success"]) {
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+/* The tag input's ring (above): two pixels of the readable accent, 3:1 or
+   more on the field in both palettes, as the kit's own focus ring is. A code box never takes focus itself: Clerk marks the one the
+   next digit goes into with `data-focus-within`. On the sign-in and sign-up
+   pages `.screen :focus-visible` would add its outline outside this
+   ring; it is made transparent rather than removed, so forced colours, which
+   drop every shadow, still paint it. */
+.cl-input.cl-input[data-variant="default"]:not([data-feedback="error"], [data-feedback="warning"], [data-feedback="success"]):is(:focus, [data-focus-within="true"]) {
+  box-shadow: 0 0 0 2px var(--amber-text);
+  outline-color: transparent;
+}
+/* Checked, the box keeps Clerk's own `colorPrimary` fill under its dark tick
+   (`#1A1200` on `#FFB338`, 10.4:1), inside this edge. A `--amber-text` fill
+   took that tick to 3.1:1 in light (review 013-26, `2026-11-22`). */
+.cl-checkbox.cl-checkbox.cl-checkbox { box-shadow: inset 0 0 0 1px var(--line-strong); }
+/* "Continue with Google", the member role picker and every other outlined
+   Clerk button. Clerk's soft drop shadow goes with the faint ring: the kit's
+   ghost button has neither. Focus keeps the edge and adds Clerk's four-pixel
+   ring outside it, in the readable accent as on the fields (Clerk's
+   `colorRing` is `--amber`, 1.8:1 on white), with the kit's outline made
+   transparent so it is one ring. */
+.cl-button.cl-button.cl-button[data-variant="outline"]:not(:disabled) {
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+.cl-button.cl-button.cl-button[data-variant="outline"]:not(:disabled):focus-visible {
+  box-shadow: inset 0 0 0 1px var(--line-strong), 0 0 0 4px var(--amber-text);
+  outline-color: transparent;
+}
+/* Lines between things: the "or" rule, a profile's section dividers, the
+   Members tabs and table, the account menu. The kit draws each of these as
+   `1px solid var(--line)`; Clerk's were a third as strong. */
+.cl-dividerLine.cl-dividerLine { background-color: var(--line); }
+.cl-profileSection.cl-profileSection,
+.cl-tabListContainer.cl-tabListContainer,
+.cl-tableBody.cl-tableBody,
+.cl-tableBodyCell.cl-tableBodyCell,
+.cl-userButtonPopoverActions.cl-userButtonPopoverActions,
+.cl-userButtonPopoverActionButton.cl-userButtonPopoverActionButton,
+.cl-organizationSwitcherPopoverActions.cl-organizationSwitcherPopoverActions,
+.cl-organizationSwitcherPopoverActionButton.cl-organizationSwitcherPopoverActionButton,
+/* Clerk draws the line between rows with `tbody > :not([hidden]) ~ :not([hidden])`
+   under the table's own class, (0,3,1). */
+.cl-tableBody.cl-tableBody > .cl-tableRow.cl-tableRow { border-color: var(--line); }
+/* Below 48em Clerk turns a profile's navigation into a drawer over the page,
+   on the same surface as the page, with a 5 % edge and a 2px shadow. The
+   kit's floating surfaces (`.overlay`) say where they end with
+   `--line-strong`; that is the drawer's edge here. Above it, the same element
+   is a sidebar, and its edge is a divider. */
+.cl-navbar.cl-navbar { border-color: var(--line); }
+@media (max-width: 48em) {
+  .cl-navbar.cl-navbar { border-color: var(--line-strong); }
+}
+/* Clerk's links take `colorPrimary` straight into ink: the sign-in and sign-up
+   footers, the terms and privacy links in the consent line, a section's menu
+   action such as "Connect account", and the buttons Clerk draws as links:
+   the sign-in code's "Resend" and the pencil that edits the address above it,
+   whose icon is `currentColor`, and the Back link over the list of sign-in
+   methods. Each state is named, because Clerk's `:hover`
+   and `:active` each carry a colour of their own. */
+.cl-footerActionLink.cl-footerActionLink,
+.cl-footerActionLink.cl-footerActionLink:is(:hover, :active, :focus-visible),
+.cl-formFieldCheckboxLabel.cl-formFieldCheckboxLabel a,
+.cl-formFieldCheckboxLabel.cl-formFieldCheckboxLabel a:is(:hover, :active, :focus-visible),
+.cl-menuButton.cl-menuButton[data-color="primary"],
+.cl-menuButton.cl-menuButton[data-color="primary"]:is(:hover, :active, :focus-visible),
+.cl-button.cl-button.cl-button[data-variant="link"],
+.cl-button.cl-button.cl-button[data-variant="link"]:is(:hover, :active, :focus, :focus-visible),
+.cl-backLink.cl-backLink,
+.cl-backLink.cl-backLink:is(:hover, :active, :focus-visible) { color: var(--amber-text); }
+/* The eye that shows a password is the whole button, drawn at 41 % of the
+   text colour: 2.6:1 on the light field. An icon that is a control needs
+   3:1; `--mute` is the kit's quiet ink. */
+.cl-formFieldInputShowPasswordButton.cl-formFieldInputShowPasswordButton,
+.cl-formFieldInputShowPasswordButton.cl-formFieldInputShowPasswordButton:is(:hover, :active, :focus, :focus-visible),
+.cl-formFieldInputShowPasswordIcon.cl-formFieldInputShowPasswordIcon { color: var(--mute); }
+/* "Primary", "You", a pending count: Clerk draws a badge's word at 25-31 % of
+   the text colour, 2.0:1. The kit's quiet text is `--mute`. */
+.cl-badge.cl-badge,
+.cl-notificationBadge.cl-notificationBadge { color: var(--mute); }
+
+/* ── 14b. Check — a switch that belongs to the field above it ───────────── */
+/* One setting, stated as a sentence, sitting under the input it qualifies.
+   Not a toggle: a toggle implies something happening now, and this decides how
+   a room will behave once it exists. The box is 18px inside a 44px hit area,
+   because a thumb in a dark hall does not aim. */
+
+.check { position: relative; display: flex; align-items: center; gap: var(--s-3); min-height: var(--tap); cursor: pointer; }
+.check__box {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-1);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  color: transparent;
+  transition: background var(--dur), box-shadow var(--dur), color var(--dur);
+}
+/* Visually hidden, not sizeless: a 0x0 control is focusable but has no box, so
+   assistive tech may skip it and no tool can point at it. The tick and the
+   label are what anyone clicks — this keeps the input real underneath them. */
+.check input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+/* A setting that is on is a state, so its tick is ink on ink, not the accent
+   (`2026-11-07`, call 1). */
+.check input:checked + .check__box { background: var(--text); box-shadow: none; color: var(--panel); }
+.check input:focus-visible + .check__box { outline: 2px solid var(--amber-text); outline-offset: 2px; }
+/* It sits inside `.field__meta`, which also carries counters. This is
+   a sentence, so it says so and stops inheriting. */
+.check__label {
+  font-family: var(--font-body);
+  font-size: var(--fs-body-s);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--mute);
+}
+.check input:checked ~ .check__label { color: var(--text); }
+
+/* Surveys reuse the panel, check and meter: one set of choices for the phone,
+   console and wall. Private surveys have no meter markup or totals. */
+.check--radio .check__box { border-radius: var(--r-pill); }
+.survey { min-width: 0; flex: none; }
+.survey__body { max-width: var(--measure-survey); }
+/* The projector's 30px type is read across a room; a phone/desk reading measure
+   would squeeze those labels into a narrow column instead of using the wall. */
+.survey--large .survey__body { max-width: none; }
+.survey__head, .survey__options, .survey__foot { padding: var(--s-5); }
+.survey__head { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-3); }
+.survey__question { margin: 0; font-family: var(--font-display); font-size: var(--fs-display-s); font-weight: var(--fw-semibold); line-height: var(--lh-body); }
+.survey__options { display: flex; flex-direction: column; gap: var(--s-4); padding-top: 0; }
+.survey__option { min-width: 0; }
+.survey__choice { padding: var(--s-2) var(--s-3); border: 1px solid var(--line-strong); border-radius: var(--r-2); }
+.survey__choice .check__label { color: var(--text); min-width: 0; }
+.survey__label { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--s-2) var(--s-4); }
+.survey__label > span:first-child { min-width: 0; }
+/* "Your choice" and "Correct answer" report a fact about a result; the tick
+   and the words carry it, in the reading ink (`2026-11-07`, call 1). */
+.survey__mine { display: inline-flex; align-items: center; gap: var(--s-1); color: var(--text); font-size: var(--fs-body-s); }
+/* Results are compared across rows: their tracks share both edges, with a
+   separate fixed count column wide enough for `1000 · 100%`. The count is ink
+   on the panel, so no chip can notch the fill at any percentage. 10ch, not
+   11ch: `ch` is a zero's width, and Figtree's tabular zero is 0.64em where
+   Plex Mono's was 0.6em, so the mono-era 11ch grew by 13px at the wall's 30px
+   and left the 721px projector no track at all. `1000 · 100%` measures 9.2ch
+   in Figtree at 30px, so 10ch holds it with room (gate run 31, H1,
+   2026-09-18). */
+.survey__result { display: flex; align-items: center; gap: var(--s-3); margin-top: var(--s-2); }
+.survey__bar { flex: 1; min-width: 0; height: var(--s-3); margin-top: 0; }
+.survey__count { flex: 0 0 10ch; text-align: right; white-space: nowrap; font-family: var(--font-body); font-size: var(--fs-caption); line-height: var(--lh-tight); color: var(--text); font-variant-numeric: tabular-nums; }
+.survey__foot { display: flex; flex-direction: column; gap: var(--s-3); padding-top: 0; }
+.survey__summary { margin: 0; color: var(--mute); font-family: var(--font-body); font-size: var(--fs-body-s); font-variant-numeric: tabular-nums; }
+/* A survey folded to one line: its kind, its question and how many answered,
+   opening on demand (owner, `2026-11-07`, design review call 3). The console
+   folds every closed and draft survey; the live ones stay open, because those
+   are the ones the room is answering. The same disclosure as `.panel--disclosure`. */
+.survey__line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); min-height: var(--tap); padding: var(--s-4) var(--s-5); cursor: pointer; list-style: none; }
+.survey__line::-webkit-details-marker { display: none; }
+.survey__line > .icon { flex: none; transition: transform var(--dur) var(--ease); }
+.survey__fold[open] > .survey__line > .icon { transform: rotate(90deg); }
+.survey__line .survey__question { flex: 1 1 12rem; min-width: 0; font-size: var(--fs-body); }
+.survey__line-meta { flex: none; color: var(--mute); font-family: var(--font-body); font-size: var(--fs-body-s); font-variant-numeric: tabular-nums; }
+/* A rating's distribution in one row, read across as the scale is: a column
+   per score, its share above and the score below (call 3). Ink, not amber:
+   it is data (call 1). */
+/* Columns start together, so a tick beside one score cannot lift its track off
+ * the shared baseline; the inline padding is room for a share label wider
+ * than a phone's tenth column ("100%" over a 25px track at 360) to stay inside
+ * the row instead of past the card's edge. */
+.survey__scale { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); align-items: start; gap: var(--s-2); padding-inline: var(--s-2); }
+.survey__step { display: flex; flex-direction: column; align-items: center; gap: var(--s-1); min-width: 0; }
+.survey__step-share { font-family: var(--font-body); font-size: var(--fs-label); line-height: var(--lh-tight); color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.survey__step-track { display: flex; align-items: flex-end; width: 100%; max-width: var(--tap); height: var(--h-bar); border-radius: var(--r-1); background: var(--raise); overflow: hidden; }
+.survey__step-fill { display: block; width: 100%; background: var(--data-ink); }
+.survey__step-score { font-family: var(--font-body); font-size: var(--fs-body-s); line-height: var(--lh-tight); color: var(--mute); font-variant-numeric: tabular-nums; }
+.survey__step--mine .survey__step-score { color: var(--text); font-weight: var(--fw-semibold); }
+.survey__scale-ends { display: flex; justify-content: space-between; gap: var(--s-4); margin-top: var(--s-2); color: var(--mute); font-family: var(--font-body); font-size: var(--fs-body-s); }
+.survey__scale-ends > span:last-child { text-align: right; }
+
+/* The member console, one section at a time on a phone (owner, `2026-11-07`,
+   design review call 3). `.console` adds no box, so wider than a phone the page
+   is exactly as it was; each `[data-section]` is a column with the page's own
+   gap. At the phone layout the segments show and only the chosen section does. */
+.console { display: contents; }
+.console > [data-section] { display: flex; flex-direction: column; gap: var(--s-7); min-width: 0; }
+.console__sections { display: none; }
+.survey--large .survey__question { font-size: var(--fs-display-l); }
+.survey__rating-average { padding: 0 var(--s-5) var(--s-5); }
+/* A rating's average is the wall's answer. Its distribution remains below as
+   the shape of that result; ordinary arm's-length cards keep the existing
+   meter hierarchy. */
+.survey--large .survey__rating-average .meter__value { font-family: var(--font-display); font-size: clamp(var(--fs-display-l), 5vw, 88px); line-height: 1; }
+.survey--large .survey__rating-average .meter__value small { font-size: var(--fs-display-s); }
+/* 2026-09-16: projector choices at 19px and counts at 17px vanished beside
+   36px Q&A. Give the wall's focal results the existing 30px step; ordinary
+   survey cards keep their phone scale because only the projector is large. */
+.survey--large .survey__label { font-size: var(--fs-display-m); }
+.survey--large .survey__count, .survey--large .survey__summary { font-size: var(--fs-display-m); }
+/* The wall retains both 30px numbers and a proportionally larger track: these
+   results are read from the back of a room, not from the console's 3px meter. */
+.survey--large .survey__bar { height: var(--s-5); }
+/* 2026-09-17: the same omission, one element further down. The foot was the only
+   part of a large card still at 14.5px, which nobody noticed while it read
+   "Answer on your phone" beside a 34px question. Design stage D put the reason a
+   revealed live survey shows no bars there, and an explanation nobody at the back
+   can read is not an explanation. Below `.survey__summary`, which keeps its own
+   30px: a count is the result, this is the instruction next to it. */
+.survey--large .survey__foot { font-size: var(--fs-display-s); }
+.screen__content > .survey { margin: var(--s-4); }
+
+/* Each cloud response is a result item. Equal-width grid cells make their bars
+   comparable while still packing a fifty-word cloud onto the projector. The
+   word retains the old size weighting as a secondary cue. */
+.survey__cloud { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); align-items: start; gap: var(--s-4); margin: 0; padding: var(--s-4) 0; list-style: none; }
+.survey__word { display: flex; flex-direction: column; gap: var(--s-2); min-width: 0; max-width: 100%; font-family: var(--font-body); line-height: var(--lh-tight); color: var(--text); }
+.survey__word-label { display: flex; align-items: baseline; gap: var(--s-2); min-width: 0; }
+.survey__word-label > span:first-child { flex: 1; min-width: 0; overflow-wrap: normal; hyphens: manual; container-type: inline-size; }
+/* 2026-09-20: Figtree's unkerned `experiment` is 5.196em at 600:
+   98.724px at the phone's 19px cap (not ten `ch`). A 12rem cell leaves
+   177.68px after a 6px gap and one 13px tabular digit. Budgeting each ASCII
+   code point at 1em caps that ten-letter run at 17.768px in the smallest cell;
+   a phone's single wider column permits all 19px. Non-ASCII gets 2em for
+   fallback glyphs. The text container excludes the actual count width.
+   A 40-letter run takes the entire row, then shrinks to fit without clipping
+   or splitting; CSS alone cannot distinguish its length from `Clear`. */
+.survey__word-text > span { font-size: min(1em, calc(100cqi / var(--cloud-word-budget))); }
+.survey__word--wide { grid-column: 1 / -1; }
+.survey__word-bar { width: 100%; height: var(--s-3); margin-top: 0; }
+.survey__word--base { font-size: var(--fs-body); font-weight: var(--fw-regular); }
+.survey__word--small { font-size: var(--fs-display-xs); font-weight: var(--fw-regular); }
+.survey__word--medium { font-size: var(--fs-display-s); font-weight: var(--fw-medium); }
+.survey__word--large { font-size: var(--fs-display-m); font-weight: var(--fw-medium); }
+.survey__word--largest { font-size: var(--fs-display-l); font-weight: var(--fw-semibold); }
+@media (max-width: 720px) {
+  .survey__word--large, .survey__word--largest { font-size: var(--fs-display-s); }
+}
+.survey__word-count { flex: none; color: var(--mute); font-size: var(--fs-caption); font-variant-numeric: tabular-nums; }
+.survey__submissions { display: flex; flex-direction: column; gap: var(--s-3); margin: 0; padding: 0; list-style: none; }
+.survey__submission { display: flex; align-items: center; gap: var(--s-4); min-width: 0; }
+.survey__submission-text { flex: 1; min-width: 0; }
+.survey__submission--hidden .survey__submission-text { color: var(--mute); text-decoration: line-through; }
+.survey__submission > button { flex: none; }
+@media (min-width: 721px) {
+  /* Wider wall cells retain the multiplied type where it fits; auto-fit still
+     packs fifty responses. Long tokens alone span the cloud, not their peers. */
+  .survey--large .survey__cloud { grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); }
+  .survey--large .survey__word--base { font-size: var(--fs-display-m); }
+  .survey--large .survey__word--small { font-size: var(--fs-display-l); }
+  .survey--large .survey__word--medium { font-size: calc(var(--fs-display-l) * 1.25); }
+  .survey--large .survey__word--large { font-size: calc(var(--fs-display-l) * 1.5); }
+  .survey--large .survey__word--largest { font-size: calc(var(--fs-display-l) * 2); }
+  .survey--large .survey__word-count { font-size: var(--fs-display-xs); }
+  .survey--large .survey__word-bar { height: var(--s-5); }
+}
+
+/* ── 15. Empty — an invitation, with the shape of what will fill it ─────── */
+
+.empty { display: flex; flex-direction: column; align-items: flex-start; padding: var(--s-10) var(--s-9); }
+.empty--center { flex: 1; justify-content: center; padding: 0 var(--s-6) var(--s-9); }
+/* Centred on both axes: the one screen with nothing around it — sign in.
+   Added 2026-08-27, building 004. */
+.empty--middle { align-items: center; text-align: center; }
+.empty__title { font-family: var(--font-display); font-weight: var(--fw-semibold); font-size: var(--fs-display-l); margin: 0 0 var(--s-4); line-height: var(--lh-tight); }
+.empty__title--sm { font-size: 27px; }
+.empty__body { margin: 0 0 var(--s-7); max-width: 48ch; color: var(--mute); font-size: 15.5px; line-height: var(--lh-prose); }
+.empty__body--sm { font-size: var(--fs-body); max-width: 29ch; margin-bottom: 0; }
+.empty__ghost { margin-bottom: var(--s-7); }
+.empty__fine { margin: var(--s-6) 0 0; font-family: var(--font-body); font-size: var(--fs-caption); letter-spacing: 0; color: var(--mute); }
+
+/* ── 16. Page — the member screen's content column ──────────────────────── */
+
+.page { display: flex; flex-direction: column; gap: var(--s-7); padding: var(--s-8) var(--s-7); min-width: 0; width: 100%; max-width: var(--measure-console); margin-inline: auto; }
+.page__back { display: inline-flex; align-items: center; align-self: flex-start; gap: var(--s-2); min-height: var(--tap); color: var(--mute); font-size: var(--fs-body-s); text-decoration: none; }
+.page__back:hover { color: var(--amber-text); text-decoration: underline; text-underline-offset: .2em; }
+.page__head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-6); min-width: 0; }
+.page__title { font-family: var(--font-display); font-weight: var(--fw-semibold); font-size: var(--fs-display-m); line-height: 1; margin: 0; min-width: 0; }
+.page__head > .cluster { min-width: 0; }
+.page__foot {
+  display: flex; align-items: center; gap: var(--s-2);
+  font-family: var(--font-body);
+  font-size: var(--fs-caption);
+  letter-spacing: 0;
+  color: var(--mute);
+}
+
+/* ── 17. Scroll region — the list between a fixed head and a fixed field ── */
+
+.feed { flex: 1; overflow-y: auto; display: flex; flex-direction: column; }
+
+@media (max-width: 1400px) {
+  .meters { --meter-cols: 2; }
+}
+
+@media (max-width: 960px) {
+  .panel__split { grid-template-columns: minmax(0, 1fr); }
+  .panel__rule { height: 1px; }
+  /* The split's rule already separates stacked panes. A second pane with its
+     own top border needs only that rule, otherwise the seam becomes doubled. */
+  .panel__split--balanced > .panel__rule + .panel__pane--divided { border-top: 0; }
+}
+
+/* ── 19. QR — the join link, for a camera in the back row ──────────── */
+/* Dark modules on a light ground, always: an inverted code is legal and some
+   scanners still refuse it. The pinned --qr-paper and --qr-ink stay identical
+   in both themes; no surrounding palette can invert a code. Added 2026-08-27, building
+   `005`. */
+
+.qr { display: flex; flex-direction: column; gap: var(--s-3); align-items: flex-start; }
+.qr__code {
+  width: 168px; height: 168px;
+  padding: var(--s-3);
+  border-radius: var(--r-3);
+  background: var(--qr-paper);
+  color: var(--qr-ink);
+}
+.qr__code svg { display: block; width: 100%; height: 100%; }
+.qr__actions { display: flex; align-items: center; gap: var(--s-5); }
+.qr__url {
+  font-family: var(--font-body);
+  font-size: var(--fs-caption);
+  color: var(--mute);
+}
+.qr--lg .qr__code { width: 260px; height: 260px; }
+
+/* ── 20. Projector — the room, read from the back of the hall ───────── */
+/* One screen, no controls, nothing that reacts to a pointer: the only surface
+   nobody touches. The rank keeps its gutter and the count keeps its column, so
+   a question that overtakes another visibly moves. Added 2026-08-27, building
+   `005`. */
+
+.projector {
+  color: var(--text);
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: var(--s-10);
+  padding: var(--s-9) var(--s-10);
+  background: var(--house);
+}
+.projector__main { display: flex; flex-direction: column; gap: var(--s-8); min-width: 0; }
+.projector__title {
+  font-family: var(--font-display);
+  font-weight: var(--fw-semibold);
+  font-size: 46px;
+  line-height: var(--lh-tight);
+  margin: 0;
+}
+.projector__list { display: flex; flex-direction: column; gap: var(--s-6); min-width: 0; }
+.projector__q, .projector__colhead {
+  display: grid;
+  grid-template-columns: 68px minmax(0, 1fr) 108px;
+  gap: var(--s-6);
+  align-items: baseline;
+  padding-bottom: var(--s-6);
+  border-bottom: 1px solid var(--line);
+}
+.projector__q:last-child { border-bottom: 0; }
+/* The column head over the votes: a row of the list's own grid, so it sits over
+   the count in every layout the rows take, the meeting stage's included. */
+.projector__colhead { padding-bottom: 0; border-bottom: 0; }
+.projector__votes-label { font-family: var(--font-body); font-size: var(--fs-wall-label); font-weight: var(--fw-medium); color: var(--mute); text-align: right; }
+.projector__rank {
+  font-family: var(--font-body);
+  font-size: 40px;
+  color: var(--mute);
+  font-variant-numeric: tabular-nums;
+}
+.projector__text { margin: 0; font-size: 36px; line-height: 1.24; font-family: var(--font-display); }
+/* The empty-state note carries a question's size so it reads from the back row,
+   and none of a question's chrome — no rank gutter, no vote column. `--mute`
+   is what tells the room it is not one of the questions; `--faint` did too,
+   at 3.0:1, and a sentence the room reads is held to readable ink. */
+.projector__note { margin: 0; font-size: 36px; line-height: 1.24; color: var(--mute); font-family: var(--font-display); }
+/* The asker's name: 20px is under the 24px at which 3:1 would do, so it takes
+   --mute (6.0:1 on the wall's house) rather than --faint (3.0:1). */
+.projector__by { display: block; margin-top: var(--s-3); font-size: 20px; color: var(--mute); }
+/* The open wall's empty state: the one instruction a whole room reads, so it
+   is the largest type on the wall, then the lede in the reading face, then the
+   cue pointing at the code in the accent. It fills the column so the base
+   below stays at the bottom. (L2, owner `2026-10-01`.) */
+.projector__empty { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: var(--s-6); min-height: 0; }
+.projector__empty-title { margin: 0; font-family: var(--font-display); font-weight: var(--fw-semibold); font-size: clamp(56px, 5.6vw, 96px); line-height: 1.04; letter-spacing: -.02em; color: var(--text); text-wrap: balance; }
+.projector__empty-lede { margin: 0; max-width: 34ch; font-family: var(--font-body); font-size: clamp(24px, 2vw, 34px); line-height: 1.35; color: var(--mute); }
+.projector__empty-cue { margin: 0; font-family: var(--font-display); font-weight: var(--fw-semibold); font-size: clamp(24px, 2vw, 34px); color: var(--amber-text); }
+/* The footer of the main column. The offer lives here, not under the name. */
+.projector__base { margin-top: auto; display: flex; justify-content: space-between; align-items: baseline; gap: var(--s-6); padding-top: var(--s-5); border-top: 1px solid var(--line); font-family: var(--font-body); font-size: var(--fs-body); color: var(--mute); }
+.projector__base .room-brand--wall { font-size: inherit; padding: 0; }
+/* The presenter's way back from a shared wall. Zoom shares the panel itself,
+   so the bar is hidden until the host's pointer moves over it; invisible, it
+   also takes no clicks. (L2.) */
+.presenting-bar { position: fixed; top: 0; left: 0; right: 0; z-index: var(--z-float); display: flex; justify-content: center; align-items: center; gap: var(--s-4); padding: var(--s-3) var(--s-5); background: var(--panel); border-bottom: 1px solid var(--amber-ring); font-family: var(--font-body); font-size: var(--fs-caption); color: var(--mute); opacity: 0; pointer-events: none; transition: opacity var(--dur) var(--ease); }
+.presenting-bar[data-visible] { opacity: 1; pointer-events: auto; }
+.presenting-bar:focus-within { opacity: 1; pointer-events: auto; }
+@media (prefers-reduced-motion: reduce) { .presenting-bar { transition: none; } }
+.projector__votes {
+  font-family: var(--font-body);
+  font-size: 40px;
+  color: var(--amber-text);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.projector__comment {
+  grid-column: 2 / 4;
+  min-width: 0;
+  padding: var(--s-5) 0 var(--s-2);
+  border-top: 2px solid var(--line-strong);
+}
+.projector__comment--answered { border-top-color: var(--mint); }
+.projector__comment-label { display: block; margin-bottom: var(--s-3); font-family: var(--font-body); font-size: var(--fs-body); color: var(--mute); }
+.projector__comment--answered .projector__comment-label { color: var(--mint); }
+.projector__comment p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--font-body); font-size: clamp(22px, 1.75vw, 32px); line-height: 1.35; }
+.projector__comment--open p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.projector__side { display: flex; flex-direction: column; gap: var(--s-7); min-width: 0; container-type: inline-size; }
+/* The side column is read from the back of the hall too. Its captions were the
+   desk's 12.5px labels and its address 13px in --faint (3.0:1) beside 36px
+   questions, though the address is the way in for everyone who cannot scan
+   (design review `2026-11-06`). The captions take the wall's label step and
+   the address the wall's address step, in readable --mute. */
+.projector__side .label { font-size: var(--fs-wall-label); }
+/* The wall alone keeps uppercase status phrases, in the reading face:
+   the address keeps its own case because it has to be typeable. (2026-09-17.)
+   It is one machine token on one line, at the wall's address step where it
+   fits: `ProjectorUrl` hands over its length as `--address-ems` (characters x
+   a 0.6em budget, measured against Figtree's address glyphs), so a long host
+   steps down inside the column instead of breaking inside the code or running
+   past the wall's edge. `askone.org/r/XXXXXX` keeps the full step. */
+.projector__url { text-transform: none; letter-spacing: 0; white-space: nowrap; font-size: min(1em, calc(100cqi / var(--address-ems, 12))); }
+.projector__foot {
+  font-family: var(--font-body);
+  font-size: var(--fs-wall-address);
+  line-height: var(--lh-tight);
+  letter-spacing: 0;
+  text-transform: uppercase;
+  color: var(--mute);
+}
+
+/* The marquee on a wall rather than a desk. */
+.marquee--big .marquee__cell { width: 62px; height: 80px; font-size: 40px; }
+/* A closed room's code: unlit like every code where no room is open, and still
+   readable, because the address under it ends in it (`2026-11-07`, call 2). */
+.marquee--ended .marquee__cell { color: var(--mute); }
+/* A closed room's wall says so first, in the main column, at a size the back
+   row reads (owner, `2026-11-07`, design review call 2). It used to look exactly
+   like an open one: a lit code, a full QR, amber counts and "This room is
+   closed" at 13px in the side column. The counts lose their amber too: there is
+   no race left to watch. */
+.projector__ended { display: flex; flex-direction: column; gap: var(--s-3); padding-bottom: var(--s-6); border-bottom: 1px solid var(--line); }
+.projector__ended-title { margin: 0; font-family: var(--font-display); font-weight: var(--fw-semibold); font-size: clamp(40px, 3.6vw, 64px); line-height: var(--lh-tight); color: var(--text); text-wrap: balance; }
+.projector__ended-lede { margin: 0; font-family: var(--font-body); font-size: clamp(24px, 2vw, 34px); line-height: 1.35; color: var(--mute); }
+.projector--ended .projector__votes { color: var(--text); }
+.marquee--big .marquee__foot { font-size: var(--fs-body); }
+
+/* ── 21. Lander — the one screen a signed-out visitor sees ──────────────── */
+/* The house lights on the product's own front door. It borrows the panel, the
+   marquee and the chip rather than inventing a marketing language beside them:
+   what a visitor is shown here is what they will be using ten seconds later. */
+
+.lander { max-width: 1080px; margin: 0 auto; padding: var(--s-8) var(--s-6) var(--s-10); display: flex; flex-direction: column; gap: var(--s-10); }
+.lander__nav { display: flex; align-items: center; gap: var(--s-4); }
+.lander__mark { font-family: var(--font-display); font-size: var(--fs-display-s); letter-spacing: -.01em; }
+/* A text link in the bar (owner, 2026-11-08): no box, so the bar's one boxed
+   control is its primary; the body ink, never the accent, which is the
+   primary's; a 44px target without a taller look; underlined on hover. Its
+   focus ring is `.screen :focus-visible`'s: every page with the bar is a
+   Screen. The small button it replaces was 35px tall at 390. */
+.lander__link { display: inline-flex; align-items: center; min-height: var(--tap); padding: 0 var(--s-2); border-radius: var(--r-2); color: var(--text); font-size: var(--fs-body-s); font-weight: var(--fw-semibold); text-decoration: none; }
+.lander__link:hover { text-decoration: underline; text-underline-offset: 4px; }
+/* The landing's bar over a reading page (docs, legal, support), on the
+   landing's own column so the bar does not move between pages (2026-10-06). */
+.site-bar { width: 100%; max-width: 1080px; margin: 0 auto; padding: var(--s-8) var(--s-6) 0; }
+
+.lander__hero { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: var(--s-8); align-items: center; }
+.lander__hero > * { min-width: 0; }
+.lander__title { text-wrap: balance; font-family: var(--font-display); font-size: var(--fs-display-l); line-height: 1.08; letter-spacing: -.015em; }
+.lander__lede { margin-top: var(--s-5); font-size: var(--fs-display-xs); line-height: 1.45; color: var(--mute); max-width: 46ch; }
+.lander__cta { margin-top: var(--s-7); display: flex; align-items: center; gap: var(--s-4); flex-wrap: wrap; }
+.lander__fine { margin-top: var(--s-4); font-family: var(--font-body); font-size: var(--fs-caption); color: var(--mute); }
+
+.lander__section { display: flex; flex-direction: column; gap: var(--s-6); }
+.lander__head { font-family: var(--font-display); font-size: var(--fs-display-m); letter-spacing: -.01em; }
+.lander__sub { font-size: var(--fs-body); color: var(--mute); max-width: 62ch; }
+
+.cards { display: grid; grid-template-columns: repeat(var(--cards, 3), minmax(0, 1fr)); gap: var(--s-5); }
+.card { padding: var(--s-6); border-radius: var(--r-3); background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); display: flex; flex-direction: column; gap: var(--s-3); }
+.card__title { font-family: var(--font-display); font-size: var(--fs-display-s); }
+.card__body { font-size: var(--fs-body); line-height: var(--lh-body); color: var(--mute); }
+.card .icon { color: var(--amber-text); }
+
+/* ── 22. Compare — the before and the after, side by side ───────────────── */
+/* Two columns that must read as one claim, so they share a grid and differ
+   only in the one thing being compared. The "after" column is the only place
+   outside the marquee that is allowed to look lit. */
+
+.compare { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-5); }
+.compare__col { padding: var(--s-6); border-radius: var(--r-3); background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); display: flex; flex-direction: column; gap: var(--s-4); }
+.compare__col--after { background: var(--panel-2); box-shadow: inset 0 0 0 1px var(--line-strong); }
+.compare__head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); }
+.compare__list { display: flex; flex-direction: column; gap: var(--s-3); }
+.compare__item { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: var(--s-3); align-items: start; font-size: var(--fs-body); line-height: var(--lh-body); color: var(--mute); }
+.compare__col--after .compare__item { color: var(--text); }
+.compare__item .icon { margin-top: 3px; color: var(--faint); }
+.compare__col--after .compare__item .icon { color: var(--amber-text); }
+
+/* ── 23. Prose — the legal pages, and nothing else ──────────────────────── */
+/* Terms and a privacy policy are read, not scanned, so this is the one place
+   with a measure and a paragraph rhythm rather than a grid. */
+
+.prose { max-width: 68ch; margin: 0 auto; padding: var(--s-8) var(--s-6) var(--s-10); display: flex; flex-direction: column; gap: var(--s-5); }
+.prose h1 { font-family: var(--font-display); font-size: var(--fs-display-m); letter-spacing: -.01em; }
+.prose h2 { font-family: var(--font-display); font-size: var(--fs-display-s); margin-top: var(--s-5); }
+.prose p, .prose li { font-size: var(--fs-body); line-height: 1.62; color: var(--mute); }
+.prose strong { color: var(--text); font-weight: var(--fw-semibold); }
+.prose ul { display: flex; flex-direction: column; gap: var(--s-2); padding-left: var(--s-5); list-style: disc; }
+/* Same column as `ul`, so a list means one thing whichever kind it is. The
+   global reset strips every list's marker and indent, and until `/docs/zoom`
+   no page in this product had used an `ol` at all — so a numbered sequence
+   rendered as unmarked, unindented lines with no gap, which is the ordering
+   information dropped on the floor in exactly the sections that are
+   step-by-step instructions. The values are not repeated by hand: keep this
+   rule beside `ul`'s so a change to one is visibly a change to both, and
+   `docs-zoom.test.ts` compares them rather than pinning literals. */
+.prose ol { display: flex; flex-direction: column; gap: var(--s-2); padding-left: var(--s-5); list-style: decimal; }
+.prose a { color: var(--amber-text); text-decoration: underline; text-underline-offset: 2px; }
+/* The guides under `/docs` brought three forms no legal page had used, and each
+   was being painted by the global reset instead of the kit (the same receipt as
+   `ol` above): an `h3` rendered as body-size text, and `code`/`pre` fell back to
+   the browser's monospace — a third face the system does not have (`design/README.md`,
+   Type: "There is no mono face"). `h3` steps one size below `h2` in the same
+   display face. A code block is the box's surface with the reading face; it keeps
+   its line breaks and indentation, and still wraps, so a long command never
+   pushes the column sideways on a phone. */
+.prose h3 { font-family: var(--font-display); font-size: var(--fs-display-xs); margin-top: var(--s-2); }
+.prose code { font-family: var(--font-body); color: var(--text); }
+.prose pre { font-family: var(--font-body); padding: var(--s-4) var(--s-5); border-radius: var(--r-2); background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); white-space: pre-wrap; font-size: var(--fs-body-s); line-height: var(--lh-prose); }
+/* The REST reference on `/docs/mcp` brought the first `table` into prose, and
+   Tailwind's preflight would otherwise paint it: no padding, no rules, every
+   cell run into the next. A reference table is scanned like a code block, so it
+   takes `pre`'s size and line height, and the room list's hairline between
+   rows (`.table__head`). It needs no overflow rule of its own: `.screen`'s
+   `overflow-wrap: anywhere` lets a long path or error code shrink a cell's
+   minimum width, so the table wraps inside a phone's column instead of pushing
+   it sideways. */
+.prose table { width: 100%; border-collapse: collapse; font-size: var(--fs-body-s); line-height: var(--lh-prose); }
+.prose th, .prose td { padding: var(--s-2) var(--s-3) var(--s-2) 0; text-align: left; vertical-align: top; color: var(--mute); border-bottom: 1px solid var(--line); }
+.prose th { color: var(--text); font-weight: var(--fw-semibold); }
+.prose__meta { font-family: var(--font-body); font-size: var(--fs-caption); color: var(--mute); }
+.prose__box { padding: var(--s-5); border-radius: var(--r-3); background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); }
+.prose__box p { color: var(--text); }
+
+/* ── 24. Foot — every screen except the projector ──────────────────────── */
+/* Legal navigation belongs on personal screens, including the participant's.
+   The projector is a wall behind a speaker, where legal links are noise. */
+
+.foot { margin-top: auto; border-top: 1px solid var(--line); }
+.foot__inner { max-width: 1080px; margin: 0 auto; padding: var(--s-6); display: flex; align-items: center; gap: var(--s-5); flex-wrap: wrap; }
+.foot__links { display: flex; align-items: center; gap: var(--s-5); flex-wrap: wrap; }
+.foot a { font-family: var(--font-body); font-size: var(--fs-caption); color: var(--mute); }
+.foot a:hover { color: var(--text); }
+.foot__fine { font-family: var(--font-body); font-size: var(--fs-caption); color: var(--mute); margin-left: auto; }
+
+/* ── 24b. Glance — a collapsed room's numbers, in its own header ────────── */
+/* Every open room is a console now, and all but the newest are collapsed
+   (`RoomConsole`). Collapsed, the header has to carry what the old table row
+   said — code, asked, waiting, elapsed — so a host scanning three rooms does
+   not have to expand each one. Expanded, the meters say it better and this
+   disappears rather than repeating them. Added 2026-09-04. */
+
+.glance {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s-5);
+  margin-left: var(--s-5);
+  font-family: var(--font-body);
+  font-size: var(--fs-caption);
+  letter-spacing: 0;
+  color: var(--mute);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.glance b { font-weight: var(--fw-medium); color: var(--mute); }
+.glance__code { color: var(--amber-text); letter-spacing: var(--ls-code); font-family: var(--font-display); }
+
+/* ── 25. Plan — what a tier costs and what it lifts ─────────────────────── */
+/* Clerk's own <PricingTable /> is the checkout, and it needs a session to know
+   what to sell. A signed-out visitor has none, so the page draws the same two
+   plans itself: the numbers are the ones the code enforces, and the only
+   control is a way in. Two blocks, not one, because a price is a different
+   shape from a claim — a card persuades, a plan is read down a column and
+   compared across one. */
+
+.plans { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-5); }
+.plan {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+  padding: var(--s-6);
+  border-radius: var(--r-3);
+  background: var(--panel);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+/* The tier being recommended. Amber, like everything the product wants you to
+   read first — and only one plan may carry it. */
+.plan--lit { background: var(--panel-2); box-shadow: inset 0 0 0 1px var(--line-strong); }
+.plan__name { font-family: var(--font-display); font-size: var(--fs-display-s); }
+.plan__price { font-family: var(--font-body); font-size: var(--fs-numeral-m); font-variant-numeric: tabular-nums; line-height: 1; }
+.plan__price small { font-family: var(--font-body); font-size: var(--fs-body-s); color: var(--mute); letter-spacing: 0; }
+.plan__list { display: flex; flex-direction: column; gap: var(--s-3); margin-top: var(--s-2); }
+.plan__item { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: var(--s-3); align-items: start; font-size: var(--fs-body); line-height: var(--lh-body); color: var(--mute); }
+.plan__item .icon { margin-top: 3px; color: var(--amber-text); }
+.plan--lit .plan__item { color: var(--text); }
+.plan__foot { margin-top: auto; padding-top: var(--s-4); }
+
+/* ── 26. Copy link — an address to copy, on a surface that cannot open one ──
+   Zoom's app webview opens no link (L2), so inside a meeting an anchor is a
+   dead control (owner, 2026-10-06: "We can't click this link in Zoom"). Every
+   link the meeting panel hands out — the join link, the projector, the admin
+   and keep links — is shown as itself with the icon copy control beside it,
+   the console's `CopyLink`, so they look and behave the same. A short address
+   is text; a one-time link is too long for one line, so it sits in a read-only
+   field that scrolls. Where the frame refuses the clipboard, the address is
+   selected for Ctrl+C instead (`CopyAddress`). */
+.copy-link {
+  display: flex; align-items: center; gap: var(--s-3); min-width: 0;
+  font-family: var(--font-body); font-size: var(--fs-body-s); color: var(--mute);
+}
+.copy-link > .mono-action { flex: none; }
+/* An address shown as text is a token: it never breaks,
+   and the sentence or row around it is what gives way. Also the meeting
+   panel's Privacy and Terms addresses, which are text for the same reason. */
+.address { flex: none; white-space: nowrap; }
+
+/* ── 18. Narrow — the member screens on a phone or a small window ─────────
+   The host runs a room from a desk, but moderates from a phone, so
+   the supported member-screen floor is 320px. Nothing here is a new block: each
+   rule is the same primitive with fewer columns.
+
+   One breakpoint. Below it: the instrument bar keeps its brand on row 1, a split panel
+   becomes two stacked panes with the rule as a hairline between them, meters
+   halve, and a table row stops being a grid — its columns have no header to
+   sit under, so the two counted ones step aside and the name, the code and the
+   date carry the row. The public room page is phone-first and needs nothing
+   here.                                                                     */
+
+@media (max-width: 720px) {
+  .bar { height: auto; min-height: var(--h-bar); padding: var(--s-2) var(--s-5); align-items: flex-start; }
+  /* Match the first control row's tap height even when the trailing cluster
+     wraps. Centering against the whole cluster drops the brand to row 2. */
+  .bar__mark { flex: none; min-height: var(--tap); }
+  .bar .cluster { flex-wrap: nowrap; min-width: 0; gap: var(--s-3); }
+  /* Two theme choices and the account controls may need separate rows.
+     Each group stays intact; the bar grows with them instead of overlapping. */
+  .bar > .cluster { flex: 1; flex-wrap: wrap; justify-content: flex-end; }
+  /* The switcher already names the workspace. Its full label belongs in the
+     opened menu on a phone, leaving both account controls within reach. */
+  .bar__meta { display: none; }
+  /* Plan limits remain in room creation/settings. Hide the duplicate badge
+     to keep Theme, Settings and both Clerk controls reachable at 390px. */
+  .bar__tag { display: none; }
+  .bar .cl-organizationPreviewTextContainer { display: none; }
+
+  .page { padding: var(--s-6) var(--s-5); gap: var(--s-6); }
+  .page__head { flex-direction: column; align-items: stretch; }
+  .page__title { font-size: var(--fs-display-s); }
+
+  .panel__head { flex-wrap: wrap; padding-inline: var(--s-5); }
+  .glance { margin-left: 0; flex-wrap: wrap; gap: var(--s-4); white-space: normal; }
+  .panel__pane { padding: var(--s-5); }
+  .room-description { padding-inline: var(--s-5); }
+  .panel__split { grid-template-columns: minmax(0, 1fr); }
+  .panel__rule { height: 1px; }
+
+  /* An explicit desktop column count must still fit the phone. */
+  .meters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+  /* `N answered` already supplies the denominator in the foot, so phones can
+     show just the percentage. The result's accessible name keeps both numbers.
+     The projector keeps both numbers, including in its scaled phone preview. */
+  /* 5ch, not 4ch: `ch` is the width of a zero, and under a proportional face
+     the widest bounded label is wider than its character count. `100%` and
+     `>99%` measure 4.26ch in Figtree, so a 4ch basis let those rows grow their
+     column and break the alignment (gate run 30, H1, 2026-09-18). The desk's
+     and the wall's column is 10ch for the same reason; see `.survey__count`. */
+  .survey:not(.survey--large) .survey__count { flex-basis: 5ch; }
+  .survey:not(.survey--large) .survey__votes { display: none; }
+  /* The member console, one section at a time (call 3). */
+  .console__sections { display: block; }
+  .console__sections .tabs--segmented { width: 100%; }
+  .console__sections .tab { flex: 1 1 0; gap: var(--s-2); }
+  .console[data-console-section] > [data-section] { display: none; }
+  .console[data-console-section="questions"] > [data-section="questions"],
+  .console[data-console-section="surveys"] > [data-section="surveys"],
+  .console[data-console-section="report"] > [data-section="report"],
+  .console[data-console-section="settings"] > [data-section="settings"] { display: flex; }
+
+  .table__head { display: none; }
+  .table__row { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-2) var(--s-4); padding: var(--s-4) var(--s-5); }
+  .table__name { flex: 1 0 100%; white-space: normal; }
+  .table__num { display: none; }
+  .table__chev { margin-left: auto; }
+  .table__row--actions { display: grid; align-items: start; }
+  .table__link { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-4); }
+
+  .empty { padding: var(--s-8) var(--s-5); }
+
+  .qr__code { width: 148px; height: 148px; }
+
+  /* A projector is never a phone, but a host checking it on one should still
+     be able to read it: one column, and the wall-sized type steps down. */
+  .projector { grid-template-columns: minmax(0, 1fr); gap: var(--s-7); padding: var(--s-6) var(--s-5); }
+  .projector__title { font-size: var(--fs-display-m); }
+  .projector__q, .projector__colhead { grid-template-columns: 34px minmax(0, 1fr) 56px; gap: var(--s-4); }
+  .projector__rank { font-size: 20px; }
+  .projector__text { font-size: 19px; }
+  .projector__note { font-size: 19px; }
+  .projector__empty-title { font-size: var(--fs-display-l); }
+  .projector__empty-lede, .projector__empty-cue { font-size: var(--fs-display-s); }
+  .projector__ended-title { font-size: var(--fs-display-l); }
+  .projector__ended-lede { font-size: var(--fs-display-s); }
+  .projector__base { flex-direction: column; gap: var(--s-2); }
+  .projector__by { font-size: var(--fs-body-s); }
+  .projector__votes { font-size: 20px; }
+  /* A host may preview the wall on a phone: Q&A is 19px here, so counts and
+     summaries step down to 17px alongside the smaller labels. Both numbers
+     stay visible; the wall above this breakpoint keeps its 30px figures. */
+  .survey--large .survey__question { font-size: var(--fs-display-m); }
+  .survey--large .survey__label { font-size: var(--fs-display-s); }
+  .survey--large .survey__count, .survey--large .survey__summary { font-size: var(--fs-display-xs); }
+  .survey--large .survey__foot { font-size: var(--fs-body); }
+  .marquee--big .marquee__cell { width: 44px; height: 56px; font-size: 26px; }
+
+  /* The front door is phone-first too. One column everywhere: the hero stops
+     competing with the marquee beside it, the three audience cards stop being
+     three words wide, and the compare stacks so the before and the after are
+     read in order rather than across.
+
+     These lived inside `@keyframes lamp-pulse` from `2026-09-03` until
+     `2026-09-04` — a bad insertion point, silently valid CSS, and a landing
+     page that had never once collapsed on a phone. */
+  .lander { padding: var(--s-6) var(--s-5) var(--s-8); gap: var(--s-8); }
+  .lander__nav { flex-wrap: wrap; gap: var(--s-3); }
+  .site-bar { padding: var(--s-6) var(--s-5) 0; }
+  .lander__hero { grid-template-columns: minmax(0, 1fr); gap: var(--s-7); }
+  .lander__title { font-size: var(--fs-display-m); }
+  .lander__lede { margin-top: var(--s-4); font-size: var(--fs-body); }
+  .lander__cta { margin-top: var(--s-6); }
+  .lander__head { font-size: var(--fs-display-s); }
+
+  .cards { grid-template-columns: minmax(0, 1fr); }
+  .compare { grid-template-columns: minmax(0, 1fr); }
+  .plans { grid-template-columns: minmax(0, 1fr); }
+
+  /* The join link is the one string here that cannot be allowed to push the
+     page sideways: it is long, it has no spaces, and it sits in a flex row. */
+  .marquee__foot { flex-wrap: wrap; gap: var(--s-2); }
+  .marquee__foot > * { min-width: 0; }
+
+  .prose { padding: var(--s-6) var(--s-5) var(--s-8); }
+  .foot__inner { padding: var(--s-5); }
+  .foot__fine { margin-left: 0; flex: 1 0 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mono-action--icon.is-done .icon,
+  .vote.is-on .icon { animation: none; }
+}
+
+/* H1: named room columns, a quieter console, and native disclosures. */
+.panel__count { font-family: var(--font-body); font-size: var(--fs-body); font-variant-numeric: tabular-nums; color: var(--mute); }
+.panel__summary { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); min-height: var(--tap); padding: var(--s-4) var(--s-6); cursor: pointer; list-style: none; }
+.panel__summary::-webkit-details-marker { display: none; }
+/* The panel clips to its own radius and a closed disclosure is all summary, so
+   a ring drawn 2px outside was thrown away whole: Room settings' from design
+   stage H1 until review 013-29 (`2026-11-22`), a folded survey's heading
+   (`.survey__line`, the same disclosure in a survey's panel) until L35. Paint
+   it inside, as segments and choices do, on the panel's inner corner
+   (`tests/e2e/focus-rings.spec.ts` and `.auth.spec.ts` walk every stop). */
+.panel__summary:focus-visible,
+.survey__line:focus-visible { outline-offset: -2px; border-radius: calc(var(--r-3) - 1px); }
+.panel__summary > .icon { flex: none; transition: transform var(--dur); }
+.panel--disclosure[open] > .panel__summary > .icon { transform: rotate(90deg); }
+.panel__summary .panel__title { font-size: var(--fs-display-xs); }
+.room-actions { flex: 1; }
+/* The console's Close room, set apart from the actions that run the room by
+   the kit's own hairline (`--line`, as `.panel__pane--divided` and
+   `.overlay__rule` draw it), standing vertically in a row (owner, 2026-10-06:
+   "add separator before Close room"). */
+.room-actions__close { padding-left: var(--s-5); border-left: 1px solid var(--line); }
+.page__head:has(> .room-actions) { flex-wrap: wrap; }
+.page__head:has(> .room-actions) > .page__title { flex-basis: 100%; }
+.overlay__rule { width: 100%; margin: var(--s-2) 0; border: 0; border-top: 1px solid var(--line); }
+.table--rooms .table__head { grid-template-columns: var(--cols) var(--tap); }
+.table__stat { display: flex; flex-direction: column; gap: var(--s-1); min-width: 0; font-family: var(--font-body); font-size: var(--fs-body-s); font-variant-numeric: tabular-nums; }
+.table__stat-label { display: none; color: var(--mute); font-size: var(--fs-label); }
+.table__stat--waiting, .table__stat--waiting .table__stat-label { color: var(--amber-text); }
+.table--rooms .table__code { letter-spacing: 0; }
+/* A room's name is the row's link and says so: underlined in the interactive
+   edge's ink at rest, full ink under the pointer. Before, the only visible
+   control on a row was its `…` (design review `2026-11-06`). */
+.table--rooms .table__name { text-decoration: underline; text-decoration-color: var(--line-strong); text-decoration-thickness: 1px; text-underline-offset: .2em; }
+.table--rooms .table__link:hover .table__name { text-decoration-color: currentColor; }
+/* New arrivals in the moderator's queue wait behind a count instead of
+   pushing the list down under the pointer (`src/lib/question-arrivals.ts`).
+   The button floats at the bottom of the viewport, so appearing moves nothing;
+   `.feed-start` is the zero-height point it scrolls to and focuses. */
+.feed-new { position: fixed; left: 50%; bottom: calc(var(--s-6) + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: var(--z-float); }
+/* While it shows, the page ends lower by the button's height, so the last
+   thing on it — the footer on a phone — can scroll clear of it. The space is
+   added after everything, so nothing already on screen moves. */
+.screen:has(.feed-new > .btn) { padding-bottom: calc(var(--tap) + var(--s-6) * 2 + env(safe-area-inset-bottom, 0px)); }
+.feed-start { height: 0; outline: none; }
+.feed-end { margin: 0; padding: var(--s-5) var(--s-6); border-top: 1px solid var(--line); color: var(--mute); font-family: var(--font-body); font-size: var(--fs-body-s); }
+.panel__split--live .meters { grid-template-columns: repeat(4, minmax(0, 1fr)); padding-inline: var(--s-5); gap: var(--s-4); }
+.panel__split--live > .marquee { padding-inline: var(--s-5); }
+.panel__split--live { grid-template-columns: minmax(0, 1fr) 1px minmax(0, 1.25fr); }
+@media (max-width: 960px) and (min-width: 721px) {
+  .panel__split--live > .panel__rule { height: auto; }
+}
+@media (min-width: 721px) and (max-width: 900px) {
+  .panel__split--live .meters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 720px) {
+  .table--rooms .table__link { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-4); }
+  .table--rooms .table__name { grid-column: 1 / -1; }
+  .table--rooms .table__code { grid-column: 1 / -1; }
+  .table__stat-label { display: inline; }
+  .table--rooms .table__link > span:empty { display: none; }
+  .panel__summary { padding-inline: var(--s-5); }
+  .panel__summary .panel__note { flex-basis: 100%; }
+  .panel__head > .push { margin-left: 0; }
+  .panel__split--live { grid-template-columns: minmax(0, 1fr); }
+  .panel__split--live .meters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .feed-end { padding-inline: var(--s-5); }
+}
+
+/* Public branding shares one slot with the loop. 40px is a phone signature;
+   80px on the wall is twice that height, capped at 280px to stay below the code. */
+.room-brand { display: block; font-family: var(--font-body); padding: var(--s-5); text-align: center; color: var(--mute); font-size: var(--fs-body-s); overflow-wrap: anywhere; }
+.room-brand a { color: inherit; }
+.room-brand img { display: block; max-height: 40px; max-width: min(100%, 200px); width: auto; height: auto; margin-inline: auto; object-fit: contain; }
+/* Letterhead: above the room's name, so it takes that block's alignment and
+   its own tighter space. The acquisition line below stays centred, because it
+   is addressed to the room rather than about it. (2026-09-20, owner.) */
+/* Inside `.roomhead` since `2026-09-21`, so the panel supplies both the gutter
+   and the air above, and the column `gap` supplies the space below. Zero here is
+   what keeps the logo on the room name's left edge; giving it its own padding is
+   how the two drifted 16px apart. The wall has no panel, so it keeps the 9px it
+   always had. */
+.room-brand--head { padding: 0; text-align: left; }
+.room-brand--head.room-brand--wall { padding-bottom: var(--s-3); }
+.room-brand--head img { margin-inline: 0; }
+.room-brand--wall { font-size: var(--fs-display-s); padding-inline: 0; text-transform: none; }
+.room-brand--wall img { max-height: 80px; max-width: min(100%, 280px); }
+.room-brand__address { text-transform: none; white-space: nowrap; }
+
+/* The acquisition footer, design variant B (owner, `2026-09-21`). Same slot and
+   same 13px as the muted sentence it replaces, and deliberately **no fill**:
+   the one amber control on a participant's screen is Ask, and a second amber
+   thing competing with it would cost the product the action it exists for. What
+   carries the offer instead is a hairline above, the verb in full ink rather
+   than `--mute`, and the address in the accent doing the job a link colour
+   does. Ordinary rooms use two lines; the demo groups the offer with the
+   address after its invitation and disclosure, allowing that line to wrap.
+   `.room-brand__go` is an address, so it takes the token treatment the testing policy
+   requires of one — nowrap, and out of any transform a container applies. */
+.room-brand--cta { border-top: 1px solid var(--line); padding-block: var(--s-4); }
+.room-brand__offer { display: inline-flex; flex-direction: column; gap: 2px; text-decoration: none; color: inherit; }
+.room-brand__verb { color: var(--text); font-weight: var(--fw-semibold); }
+.room-brand__go { color: var(--amber-text); text-transform: none; white-space: nowrap; }
+/* The open demo puts its invitation first, then its reset disclosure, then
+   the one offer and address. The address stays unbroken if the line wraps. */
+.room-brand__hook { color: var(--text); font-weight: var(--fw-semibold); }
+.room-brand__line .room-brand__verb { font-weight: inherit; }
+
+.survey-specimens { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-5); align-items: start; }
+.survey-specimens > * { min-width: 0; }
+@media (min-width: 900px) { .survey-specimens { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+.logo-settings input[type="file"] { max-width: 100%; min-width: 0; }
+/* Pages we add to Clerk's organization profile wear its built-in page shape
+   (owner, 2026-11-17: "styles of built-in sections"). Measured off Clerk's
+   General and Billing pages: a 17px bold title level with the close button and
+   16px under it; sections with a hairline above and 16px inside, a 13px medium
+   label in a 176px column beside the content at 24px, the label's first line on
+   the content's first line. Clerk stacks them at 992px and below (62em,
+   measured 992 stacked and 993 side by side), with 8px between label and
+   content; its switch, not ours, decides, because the sections sit in
+   Clerk's modal beside Clerk's own. */
+.profile-page { display: flex; flex-direction: column; min-width: 0; padding-bottom: var(--s-5); }
+.profile-page__title { margin: 0 0 var(--s-5); padding-right: var(--tap); font-family: var(--font-body); font-size: var(--fs-display-xs); font-weight: var(--fw-bold); line-height: var(--lh-body); }
+.profile-page__intro { display: flex; flex-direction: column; gap: var(--s-3); margin: calc(-1 * var(--s-3)) 0 var(--s-5); min-width: 0; }
+.profile-section {
+  display: grid; grid-template-columns: var(--profile-label-width) minmax(0, 1fr); gap: var(--s-3) var(--s-7);
+  align-items: baseline; padding-block: var(--s-5); border-top: 1px solid var(--line);
+}
+.profile-section--wide { grid-template-columns: minmax(0, 1fr); }
+.profile-section__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-2) var(--s-3); min-width: 0; }
+.profile-section__label { margin: 0; font-family: var(--font-body); font-size: var(--fs-body-s); font-weight: var(--fw-medium); line-height: var(--lh-body); color: var(--text); }
+.profile-section__head > :last-child:not(:first-child):not(.panel__count) { margin-left: auto; }
+.profile-section__body { display: flex; flex-direction: column; gap: var(--s-4); min-width: 0; }
+/* A list inside a section keeps its edges, as Clerk's subscription card does. */
+.profile-card { min-width: 0; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-3); overflow: hidden; }
+@media (max-width: 62em) {
+  .profile-section { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* K3: the explained choice — a vertical list where the sentence is the control.
+   `.tabs--segmented` is the same job for options that need no explanation; this
+   one is for a choice made once, whose words are the only thing that tells the
+   host what will happen to their audience. */
+.choices { display: flex; flex-direction: column; gap: var(--s-3); }
+.choice {
+  border: 1px solid var(--line);
+  border-radius: var(--r-2);
+  background: var(--panel);
+  transition: border-color var(--dur), background var(--dur);
+}
+/* The picked row is named by an edge and a wash, never by the amber fill a
+   primary button uses: this is a statement of the current state, not the action
+   the host is about to take, and the Confirm button below it is. */
+.choice--on { border-color: var(--text); background: var(--panel-2); }
+.choice__pick {
+  display: flex;
+  gap: var(--s-4);
+  width: 100%;
+  min-height: var(--tap);
+  padding: var(--s-4) var(--s-5);
+  text-align: left;
+}
+.choice__pick:focus-visible { outline-offset: -2px; border-radius: var(--r-2); }
+/* The mark is the only part that must not shrink: it is the one glyph saying
+   which row is picked, and a flex row will happily crush it to nothing on a
+   narrow phone before it wraps the sentence beside it. */
+.choice__mark {
+  flex: none;
+  width: 16px; height: 16px;
+  margin-top: 1px;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  background: transparent;
+}
+.choice--on .choice__mark { border-color: var(--text); border-width: 5px; }
+.choice__body { display: flex; flex-direction: column; gap: var(--s-2); min-width: 0; }
+.choice__title {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3);
+  font-family: var(--font-body); font-size: var(--fs-body); font-weight: var(--fw-semibold); color: var(--text);
+}
+.choice__badge {
+  padding: 2px var(--s-3);
+  border: 1px solid var(--line-strong); border-radius: var(--r-1);
+  font-size: var(--fs-label); font-weight: var(--fw-medium); color: var(--mute);
+}
+.choice__hint { font-family: var(--font-body); font-size: var(--fs-caption); line-height: 1.45; color: var(--mute); }
+/* `aria-disabled` as well as `:disabled`, because the console marks a choice
+   refused without removing it from the focus order — see `RoomModeration`, and
+   the working rules for why a real `disabled` breaks the dialog's focus return. */
+.choice__pick:disabled,
+.choice__pick[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
+
+.choice__more { border-top: 1px solid var(--line); }
+.choice__more-head {
+  display: flex; align-items: center; gap: var(--s-3);
+  min-height: var(--tap); padding: 0 var(--s-5);
+  cursor: pointer; list-style: none;
+  font-family: var(--font-body); font-size: var(--fs-caption); color: var(--mute);
+}
+.choice__more-head::-webkit-details-marker { display: none; }
+.choice__more-head > .icon { flex: none; transition: transform var(--dur); }
+.choice__more[open] > .choice__more-head > .icon { transform: rotate(90deg); }
+.choice__more-body {
+  padding: 0 var(--s-5) var(--s-4) calc(var(--s-5) + 16px + var(--s-3));
+  font-family: var(--font-body); font-size: var(--fs-caption); line-height: 1.45; color: var(--mute);
+}
+.choice__more-body p { margin: 0 0 var(--s-2); }
+.choice__more-body p:last-child { margin-bottom: 0; }
+
+/* ── 27. Forced colours — Windows high contrast ──────────────────────────────
+   Forced colours drop every box-shadow and repaint every background from the
+   system palette. This kit drew its control edges, the text field's focus and
+   the selected states with exactly those two, so in high contrast a focused
+   field showed no focus at all, a voter could not see their own vote, and the
+   current segment looked like the others (design review `2026-11-06`; seen in
+   Chromium's forced-colours emulation `2026-11-07` before this block existed).
+   What survives is a border, an outline, and a fill the page paints itself
+   from system colours under `forced-color-adjust: none`. Nothing here applies
+   outside forced colours. `tests/e2e/forced-colors.spec.ts` reads the result
+   on the real room page under emulation. */
+@media (forced-colors: active) {
+  /* An edge that was an inset shadow becomes a border in the system's ink. */
+  .btn--primary, .btn--ghost, .btn--danger, .field__send, .mono-action--icon, .mono-action--btn,
+  .vote, .chip, .field__input, .marquee__cell, .check__box { border: 1px solid ButtonText; }
+  .vote--count { border: 0; }
+  .card, .compare__col, .plan, .prose pre, .prose__box { border: 1px solid CanvasText; }
+  /* The text field's focus indicator was its amber shadow. */
+  .field__input:focus,
+  .cl-tagInputContainer.field__input.field__input--addresses:focus-within,
+  .cl-input.cl-input[data-variant="default"]:not([data-feedback="error"], [data-feedback="warning"], [data-feedback="success"]):is(:focus, [data-focus-within="true"]),
+  .cl-button.cl-button.cl-button[data-variant="outline"]:not(:disabled):focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
+  /* Selected, current and cast: filled from the system palette, so the state
+     is a fill as well as a word. `forced-color-adjust` inherits, so every
+     child that sets its own ink is named here too. */
+  .vote.is-on,
+  .tabs--segmented .tab[aria-current="page"],
+  .tabs--segmented .tab[aria-pressed="true"],
+  .check input:checked + .check__box { forced-color-adjust: none; background: Highlight; color: HighlightText; border-color: Highlight; box-shadow: none; }
+  .vote.is-on b { color: HighlightText; }
+  /* `forced-color-adjust` keeps their focus ring's token colour too, and a
+     Windows contrast theme can paint the ground any colour, so each ring names
+     a system colour. A selected segment draws its ring inside, on its Highlight
+     fill, where the token read 2.55:1 in light and 1.22:1 in dark (review
+     013-28): HighlightText. A cast vote and a ticked box draw theirs outside, on
+     Canvas, which High Contrast #1 paints rgb(45, 50, 54), where AskOne Light's
+     token read 2.2:1 (review 013-29): CanvasText (`2026-11-22`;
+     `tests/e2e/forced-colors.spec.ts`). */
+  .tabs--segmented .tab[aria-current="page"]:focus-visible,
+  .tabs--segmented .tab[aria-pressed="true"]:focus-visible { outline-color: HighlightText; }
+  .vote.is-on:focus-visible,
+  .check input:checked:focus-visible + .check__box { outline-color: CanvasText; }
+  /* An unselected tab's transparent underline is repainted in the system ink
+     too, which underlines every tab; only the selected one keeps a line. */
+  .tab { border-bottom-color: Canvas; }
+  .tab[aria-selected="true"] { border-bottom-color: CanvasText; }
+  /* The unchecked box's tick is transparent ink, which forced colours would
+     repaint; it stays hidden until the box is checked. */
+  .check input:not(:checked) + .check__box .icon { visibility: hidden; }
+  /* Data and lamps keep their marks; their words already say the same. */
+  .meter__track { border: 1px solid CanvasText; }
+  .meter__fill { forced-color-adjust: none; background: CanvasText; }
+  .survey__step-track { border: 1px solid CanvasText; }
+  .survey__step-fill { forced-color-adjust: none; background: CanvasText; }
+  .lamp { border: 1px solid CanvasText; }
+  .lamp--live { forced-color-adjust: none; background: Highlight; }
+  /* A code a camera reads keeps its pinned paper and ink in every mode. */
+  .qr__code { forced-color-adjust: none; }
+  /* Unavailable stays visibly unavailable. */
+  .btn:disabled, .vote:disabled, .vote[aria-disabled="true"], .field__send:disabled { color: GrayText; border-color: GrayText; }
+}

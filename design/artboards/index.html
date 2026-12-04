@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AskOne · Signal desk — Phase 1 artboards</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="../kit.css">
+<link rel="stylesheet" href="artboard.css">
+</head>
+<body>
+<div class="canvas">
+
+  <header class="canvas__head">
+    <span class="label">AskOne · Phase 1 · approved direction</span>
+    <h1 class="canvas__title">Signal desk</h1>
+    <p class="canvas__lede">The two Phase 1 screens, rebuilt from the kit in <code>design/</code>. Every rule below comes from <code>tokens.css</code>; every element is a primitive from <code>kit.css</code>. Both boards are live — vote and the queue re-ranks, ask and it lands as pending, switch either board to its empty state.</p>
+    <div class="canvas__hint">
+      <span>Vote · the list re-ranks</span>
+      <span>Ask · lands as waiting</span>
+      <span>Switch · empty state</span>
+    </div>
+  </header>
+
+  <!-- ── Host · rooms list ─────────────────────────────────────────────── -->
+  <section class="plate">
+    <div class="plate__head">
+      <span class="plate__label">Host · <b>rooms list</b> · desktop 1280</span>
+      <div class="switch" data-switch="desk">
+        <button data-mode="full" aria-pressed="true">With rooms</button>
+        <button data-mode="empty" aria-pressed="false">Empty</button>
+      </div>
+    </div>
+    <div class="frame" data-w="1280" data-h="700"><div class="board" data-screen="rooms"></div></div>
+  </section>
+
+  <!-- ── Participant · room page ───────────────────────────────────────── -->
+  <section class="plate">
+    <div class="pair">
+      <div class="pair__phone">
+        <div class="plate__head">
+          <span class="plate__label">Participant · <b>room page</b> · 390</span>
+          <div class="switch" data-switch="phone">
+            <button data-mode="full" aria-pressed="true">Questions</button>
+            <button data-mode="empty" aria-pressed="false">Empty</button>
+          </div>
+        </div>
+        <div class="frame frame--phone" data-w="390" data-h="844"><div class="board" data-screen="room"></div></div>
+      </div>
+      <div class="pair__notes">
+        <div class="note">
+          <h3>The signature</h3>
+          <p><b>The marquee.</b> Six lit cells carry the join code — the one thing a room full of people has to read off a screen and type correctly on the first try. <code>.marquee</code>, unlit when no room is open.</p>
+        </div>
+        <div class="note">
+          <h3>Rank is a fact</h3>
+          <p>The gutter numeral is the question's position, not decoration: it changes when the room votes. Answered questions give up their number and take a mint check. <code>.qrow__rank</code></p>
+        </div>
+        <div class="note">
+          <h3>One accent</h3>
+          <p>Amber means live, primary, and your turn. Mint only ever means answered. Everything else is one of four steps of warm plum-black.</p>
+        </div>
+        <div class="note">
+          <h3>Type</h3>
+          <p>Plex Sans Condensed names things, Plex Sans carries what a person wrote, Plex Mono carries what the machine counted — codes, ranks, counts, clocks.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <p class="canvas__foot">The kit is <code>design/tokens.css</code> and <code>design/kit.css</code>; these boards are composed from it in <code>design/artboards/screens.js</code> with no styles of their own. Each screen also opens on its own: <code>host-rooms.html</code>, <code>room-phone.html</code>.</p>
+
+</div>
+
+<script src="screens.js"></script>
+<script>
+  var apps = {};
+  document.querySelectorAll(".board").forEach(function (el) {
+    apps[el.dataset.screen] = AskOne.mount(el, el.dataset.screen);
+    el.onpaint = fit;
+  });
+
+  document.querySelectorAll("[data-switch]").forEach(function (sw) {
+    sw.addEventListener("click", function (e) {
+      var b = e.target.closest("button");
+      if (!b) return;
+      apps[sw.dataset.switch === "desk" ? "rooms" : "room"].setMode(b.dataset.mode);
+      Array.prototype.forEach.call(sw.children, function (x) {
+        x.setAttribute("aria-pressed", x === b);
+      });
+    });
+  });
+
+  function fit() {
+    document.querySelectorAll(".frame").forEach(function (f) {
+      var w = +f.dataset.w, h = +f.dataset.h;
+      var s = Math.min(1, f.clientWidth / w);
+      var board = f.querySelector(".board");
+      board.style.width = w + "px";
+      board.style.height = h + "px";
+      board.style.transform = "scale(" + s + ")";
+      f.style.height = Math.round(h * s) + "px";
+    });
+  }
+
+  fit();
+  window.addEventListener("resize", fit);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+</script>
+</body>
+</html>

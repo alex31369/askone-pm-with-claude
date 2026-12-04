@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AskOne · Host — rooms list</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="../kit.css">
+<link rel="stylesheet" href="artboard.css">
+</head>
+<body>
+  <div class="hud">
+    <span class="label">State</span>
+    <div class="switch" id="switch">
+      <button data-mode="full" aria-pressed="true">With rooms</button>
+      <button data-mode="empty" aria-pressed="false">Empty</button>
+    </div>
+  </div>
+
+  <div class="solo-desk"><div class="board" id="board"></div></div>
+
+  <script src="screens.js"></script>
+  <script>
+    var app = AskOne.mount(document.getElementById("board"), "rooms");
+    document.getElementById("switch").addEventListener("click", function (e) {
+      var b = e.target.closest("button");
+      if (!b) return;
+      app.setMode(b.dataset.mode);
+      Array.prototype.forEach.call(this.children, function (x) {
+        x.setAttribute("aria-pressed", x === b);
+      });
+    });
+  </script>
+</body>
+</html>

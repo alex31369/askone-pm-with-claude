@@ -1,0 +1,150 @@
+{
+  "data": [
+    {
+      "id": "cplan_3IruzP44SyYTOBtHWrF8JhQsI8q",
+      "name": "Free",
+      "slug": "free_org",
+      "description": null,
+      "isDefault": true,
+      "isRecurring": true,
+      "hasBaseFee": false,
+      "publiclyVisible": true,
+      "fee": {
+        "amount": 0,
+        "amountFormatted": "0.00",
+        "currency": "",
+        "currencySymbol": "$"
+      },
+      "annualFee": {
+        "amount": 0,
+        "amountFormatted": "0.00",
+        "currency": "",
+        "currencySymbol": "$"
+      },
+      "annualMonthlyFee": {
+        "amount": 0,
+        "amountFormatted": "0.00",
+        "currency": "",
+        "currencySymbol": "$"
+      },
+      "forPayerType": "org",
+      "features": [
+        {
+          "id": "feat_3JavS7fxdSmQSrEmT3jvv20FL93",
+          "name": "Surveys",
+          "description": "",
+          "slug": "surveys",
+          "avatarUrl": ""
+        },
+        {
+          "id": "feat_3JavYfcK5lFjHjtlEHTNz6xugaZ",
+          "name": "AI moderation",
+          "description": "",
+          "slug": "moderation",
+          "avatarUrl": ""
+        },
+        {
+          "id": "feat_3IVW7wOHUUmSVgboFO6tJmPcdYr",
+          "name": "One active room",
+          "description": "",
+          "slug": "rooms_1",
+          "avatarUrl": ""
+        },
+        {
+          "id": "feat_3IVWEzRIgdEsPj2zzVFML8rCYdn",
+          "name": "Up to 100 participants / room",
+          "description": "",
+          "slug": "up_to_100_participants_room",
+          "avatarUrl": ""
+        },
+        {
+          "id": "feat_3JavcvD1i7Mvieh1N3YJMZIz0Lo",
+          "name": "Unlimited monthly rooms and participants",
+          "description": "",
+          "slug": "unlimited_monthly_rooms_and_participants",
+          "avatarUrl": ""
+        },
+        {
+          "id": "feat_3JavM3pmtKo31H87Fz61oKG5OHr",
+          "name": "Custom branding",
+          "description": "",
+          "slug": "branding",
+          "avatarUrl": ""
+        }
+      ],
+      "avatarUrl": null,
+      "freeTrialDays": null,
+      "freeTrialEnabled": false
+    },
+    {
+      "id": "cplan_3IrvCzGzHFJugzH2Kb7nkqEWzlZ",
+      "name": "Premium",
+      "slug": "premium_org",
+      "description": "",
+      "isDefault": false,
+      "isRecurring": true,
+      "hasBaseFee": true,
+      "publiclyVisible": true,
+      "fee": {
+        "amount": 2000,
+        "amountFormatted": "20.00",
+        "currency": "USD",
+        "currencySymbol": "$"
+      },
+      "annualFee": {
+        "amount": 12000,
+        "amountFormatted": "120.00",
+        "currency": "USD",
+        "currencySymbol": "$"
+      },
+      "annualMonthlyFee": {
+        "amount": 1000,
+        "amountFormatted": "10.00",
+        "currency": "USD",
+        "currencySymbol": "$"
+      },
+      "forPayerType": "org",
+      "features": [
+        {
+          "id": "feat_3JavM3pmtKo31H87Fz61oKG5OHr",
+          "name": "Custom branding",
+          "description": "",
+          "slug": "branding",
+          "avatarUrl": ""
+        },
+        {
+          "id": "feat_3IVVrHIbGnUZziyOyfaRqWRxGB0",
+          "name": "Up to 1,000 participants / room",
+          "description": "",
+          "slug": "participants_1000",
+          "avatarUrl": ""
+        },
+        {
+          "id": "feat_3IVVtJuV9HEkDDjUDUaPeHzPDVn",
+          "name": "Up to 10 active rooms",
+          "description": "",
+          "slug": "rooms_10",
+          "avatarUrl": ""
+        },
+        {
+          "id": "feat_3IVVxvfJ4OSaj3fq82N4kr8J1XI",
+          "name": "Everything in the free plan",
+          "description": "",
+          "slug": "everything_in_the_free_plan",
+          "avatarUrl": ""
+        },
+        {
+          "id": "feat_3JavGoWzXcD6nJCySKtfmsZOlk8",
+          "name": "ai_questions_10000",
+          "description": "",
+          "slug": "ai_questions_10000",
+          "avatarUrl": ""
+        }
+      ],
+      "avatarUrl": "",
+      "freeTrialDays": null,
+      "freeTrialEnabled": false
+    }
+  ],
+  "totalCount": 2
+}

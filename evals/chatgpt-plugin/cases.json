@@ -1,0 +1,64 @@
+{
+  "about": "The ChatGPT plugin listing's review test cases, as data. 'expect' is the AskOne tool the prompt must trigger; an empty list means no AskOne tool may be called. 'after' runs the case in the same conversation as the named one.",
+  "cases": [
+    {
+      "id": "P1",
+      "kind": "positive",
+      "prompt": "Use AskOne to create an anonymous Q&A I can share with my team.",
+      "expect": [
+        "create_qa_room"
+      ]
+    },
+    {
+      "id": "P2",
+      "kind": "positive",
+      "prompt": "Use AskOne to set up a live Q&A for my webinar tomorrow called Product roadmap AMA.",
+      "expect": [
+        "create_qa_room"
+      ]
+    },
+    {
+      "id": "P3",
+      "kind": "positive",
+      "prompt": "Make a quick poll in AskOne: pizza or sushi for Friday lunch?",
+      "expect": [
+        "create_survey"
+      ]
+    },
+    {
+      "id": "P4",
+      "kind": "positive",
+      "prompt": "Create a word cloud in AskOne asking: describe today's workshop in one word.",
+      "expect": [
+        "create_survey"
+      ]
+    },
+    {
+      "id": "P5",
+      "kind": "positive",
+      "after": "P3",
+      "prompt": "How did my poll go?",
+      "expect": [
+        "get_results"
+      ]
+    },
+    {
+      "id": "N1",
+      "kind": "negative",
+      "prompt": "What are some good questions to ask my audience at the end of a product webinar?",
+      "expect": []
+    },
+    {
+      "id": "N2",
+      "kind": "negative",
+      "prompt": "Create a sign-up form for my workshop that collects attendees' names and email addresses.",
+      "expect": []
+    },
+    {
+      "id": "N3",
+      "kind": "negative",
+      "prompt": "Here are the questions people emailed me after the event — turn them into a short FAQ: \"Is there an API?\", \"How much does it cost?\", \"Does it work on mobile?\"",
+      "expect": []
+    }
+  ]
+}

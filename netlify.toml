@@ -1,0 +1,18 @@
+# Netlify build settings, in the repo rather than in the dashboard, so a
+# redeploy from a fresh site cannot come up unconfigured.
+#
+# Without a build command Netlify publishes the base directory as static files,
+# and a repository root has no `index.html` — which is the 404 (`2026-08-31`).
+
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  # Next 16 wants Node 20.9+; 22 is what the toolchain is happiest on.
+  NODE_VERSION = "22"
+
+# The Next.js runtime — it turns the build into functions and edge functions.
+# Deliberately unpinned: Netlify updates the adapter on every build.
+[[plugins]]
+  package = "@netlify/plugin-nextjs"

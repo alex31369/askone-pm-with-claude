@@ -1,0 +1,129 @@
+{
+  "id": "csub_recorded",
+  "instanceId": "ins_recorded",
+  "status": "active",
+  "payerId": "cpayer_recorded",
+  "createdAt": 1788535271500,
+  "updatedAt": 1788539469829,
+  "activeAt": 1788539469814,
+  "pastDueAt": null,
+  "subscriptionItems": [
+    {
+      "id": "csubi_recorded_0",
+      "instanceId": "ins_recorded",
+      "status": "active",
+      "planPeriod": "annual",
+      "periodStart": 1788539468900,
+      "plan": {
+        "id": "cplan_3IrvCzGzHFJugzH2Kb7nkqEWzlZ",
+        "name": "Premium",
+        "slug": "premium_org",
+        "description": "",
+        "isDefault": false,
+        "isRecurring": true,
+        "hasBaseFee": true,
+        "publiclyVisible": true,
+        "fee": {
+          "amount": 2000,
+          "amountFormatted": "20.00",
+          "currency": "USD",
+          "currencySymbol": "$"
+        },
+        "annualFee": {
+          "amount": 12000,
+          "amountFormatted": "120.00",
+          "currency": "USD",
+          "currencySymbol": "$"
+        },
+        "annualMonthlyFee": {
+          "amount": 1000,
+          "amountFormatted": "10.00",
+          "currency": "USD",
+          "currencySymbol": "$"
+        },
+        "forPayerType": "org",
+        "features": [
+          {
+            "id": "feat_3JavM3pmtKo31H87Fz61oKG5OHr",
+            "name": "Custom branding",
+            "description": "",
+            "slug": "branding",
+            "avatarUrl": ""
+          },
+          {
+            "id": "feat_3IVVrHIbGnUZziyOyfaRqWRxGB0",
+            "name": "Up to 1,000 participants / room",
+            "description": "",
+            "slug": "participants_1000",
+            "avatarUrl": ""
+          },
+          {
+            "id": "feat_3IVVtJuV9HEkDDjUDUaPeHzPDVn",
+            "name": "Up to 10 active rooms",
+            "description": "",
+            "slug": "rooms_10",
+            "avatarUrl": ""
+          },
+          {
+            "id": "feat_3IVVxvfJ4OSaj3fq82N4kr8J1XI",
+            "name": "Everything in the free plan",
+            "description": "",
+            "slug": "everything_in_the_free_plan",
+            "avatarUrl": ""
+          }
+        ],
+        "avatarUrl": "",
+        "freeTrialDays": null,
+        "freeTrialEnabled": false
+      },
+      "planId": "cplan_3IrvCzGzHFJugzH2Kb7nkqEWzlZ",
+      "priceId": "cprice_3IrvD0w6HZLdVpBdc0lDMkNTqmq",
+      "createdAt": 1788539468900,
+      "updatedAt": 1788539469817,
+      "periodEnd": 1820075468900,
+      "canceledAt": null,
+      "pastDueAt": null,
+      "endedAt": null,
+      "payerId": "cpayer_recorded",
+      "isFreeTrial": false
+    }
+  ],
+  "nextPayment": {
+    "date": 1820075468900,
+    "amount": {
+      "amount": 12000,
+      "amountFormatted": "120.00",
+      "currency": "USD",
+      "currencySymbol": "$"
+    },
+    "totals": {
+      "subtotal": {
+        "amount": 12000,
+        "amountFormatted": "120.00",
+        "currency": "USD",
+        "currencySymbol": "$"
+      },
+      "baseFee": {
+        "amount": 12000,
+        "amountFormatted": "120.00",
+        "currency": "USD",
+        "currencySymbol": "$"
+      },
+      "taxTotal": {
+        "amount": 0,
+        "amountFormatted": "0.00",
+        "currency": "USD",
+        "currencySymbol": "$"
+      },
+      "grandTotal": {
+        "amount": 12000,
+        "amountFormatted": "120.00",
+        "currency": "USD",
+        "currencySymbol": "$"
+      },
+      "credits": null,
+      "discounts": null
+    }
+  },
+  "eligibleForFreeTrial": false
+}

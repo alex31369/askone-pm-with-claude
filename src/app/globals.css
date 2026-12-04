@@ -1,0 +1,53 @@
+/* The app's only stylesheet. The design system is imported, not restated:
+   `design/tokens.css` is the single source of every value, `design/kit.css` is
+   the only thing screens may use. A hex value in a component is a review
+   failure (`design/README.md`). */
+
+@import "tailwindcss";
+@import "../../design/tokens.css";
+@import "../../design/kit.css";
+
+/* Tailwind resolves to the tokens, never to a literal, so a utility and a kit
+   primitive can never disagree. */
+@theme inline {
+  --color-house: var(--house);
+  --color-panel: var(--panel);
+  --color-panel-2: var(--panel-2);
+  --color-raise: var(--raise);
+  --color-text: var(--text);
+  --color-mute: var(--mute);
+  --color-faint: var(--faint);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-amber: var(--amber);
+  --color-amber-text: var(--amber-text);
+  --color-amber-ink: var(--amber-ink);
+  --color-mint: var(--mint);
+  --color-rose: var(--rose);
+
+  --font-display: var(--font-display);
+  --font-body: var(--font-body);
+
+  --radius-1: var(--r-1);
+  --radius-2: var(--r-2);
+  --radius-3: var(--r-3);
+  --radius-pill: var(--r-pill);
+}
+
+/* Both faces come from `next/font` rather than the Google Fonts <link>
+   the artboards use; the token keeps its name and the kit never notices. */
+:root {
+  --font-display: var(--bricolage), var(--figtree), system-ui, sans-serif;
+  --font-body: var(--figtree), system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+/* The document, so `.screen` has a full height to fill: the phone's feed
+   scrolls between a fixed head and a fixed field. */
+html,
+body {
+  height: 100%;
+}
+
+body {
+  background: var(--house);
+}

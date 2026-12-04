@@ -1,0 +1,1536 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Invoice service: the app interface",
+    "version": "1.2.0",
+    "description": "- Server to server only. A browser never calls the service. The app checks its own permissions first; the service answers only for the calling app's customers.\n- One bearer key per app; the key names the app. No app id is sent.\n- Invoices come to exist without any app call: the service learns of payments itself and lists them as `pending` until issued. Pending can last hours or days; nothing in this contract promises a time.\n- `number` is an opaque string. Apps never parse it.\n- Money is in minor units, as integers. Dates are ISO 8601 (`date` in the seller's calendar, `date-time` in UTC).\n- Client timeouts: 10 s for PUT billing-details (the service caps the tax ID check at 3 s and saves with `unavailable` past it), 5 s for everything else.\n- One error shape. 404 means unknown or not this customer's, the same answer for both."
+  },
+  "servers": [
+    {
+      "url": "{base_url}",
+      "variables": {
+        "base_url": {
+          "default": "https://example.invalid/invoice-service",
+          "description": "Set per environment by the service (DEV and production)."
+        }
+      }
+    }
+  ],
+  "security": [
+    {
+      "app_key": []
+    }
+  ],
+  "paths": {
+    "/v1/customers/{customer}/documents": {
+      "get": {
+        "operationId": "listDocuments",
+        "summary": "The customer's invoices and corrections, newest first",
+        "description": "50 per page. A well-formed customer id with nothing yet gets 200 and an empty list. Filters combine with AND.",
+        "parameters": [
+          {
+            "name": "customer",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9_-]+$"
+            },
+            "description": "The app's own id for whoever pays. For example, a Clerk organization id (org_…). An id that fails the pattern answers 404 `not_found`. A well-formed id is never refused as unknown: lists answer empty, billing details answer null, and a document or request id under it answers 404 like any unknown one."
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "number",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "description": "Exact number or a prefix of it."
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "On or after: `issue_date`, or `payment_date` while pending."
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "On or before, same dates as `from`."
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "invoice",
+                "correction"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of documents.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentPage"
+                },
+                "examples": {
+                  "history": {
+                    "value": {
+                      "documents": [
+                        {
+                          "id": "doc_04",
+                          "kind": "correction",
+                          "status": "pending",
+                          "number": null,
+                          "issue_date": null,
+                          "payment_date": null,
+                          "currency": "USD",
+                          "net": null,
+                          "tax": null,
+                          "gross": null,
+                          "description": "Buyer details corrected",
+                          "corrects": "doc_01",
+                          "reason": "buyer",
+                          "payment_ref": "pay_01",
+                          "buyer": {
+                            "name": "Acme Polska Sp. z o.o.",
+                            "country": "PL",
+                            "tax_id": "PL5252344078"
+                          },
+                          "correctable_until": null
+                        },
+                        {
+                          "id": "doc_03",
+                          "kind": "invoice",
+                          "status": "pending",
+                          "number": null,
+                          "issue_date": null,
+                          "payment_date": "2026-11-16",
+                          "currency": "USD",
+                          "net": 4900,
+                          "tax": 1127,
+                          "gross": 6027,
+                          "description": "Premium plan, 16 Nov – 15 Dec 2026",
+                          "corrects": null,
+                          "reason": null,
+                          "payment_ref": "pay_02",
+                          "buyer": null,
+                          "correctable_until": null
+                        },
+                        {
+                          "id": "doc_02",
+                          "kind": "correction",
+                          "status": "issued",
+                          "number": "ASK/KOR/2026/11/001",
+                          "issue_date": "2026-11-02",
+                          "payment_date": "2026-11-02",
+                          "currency": "USD",
+                          "net": -4900,
+                          "tax": -1127,
+                          "gross": -6027,
+                          "description": "Refund",
+                          "corrects": "doc_01",
+                          "reason": "refund",
+                          "payment_ref": "pay_01",
+                          "buyer": {
+                            "name": "Acme Sp. z o.o.",
+                            "country": "PL",
+                            "tax_id": "PL5252344078"
+                          },
+                          "correctable_until": null
+                        },
+                        {
+                          "id": "doc_01",
+                          "kind": "invoice",
+                          "status": "issued",
+                          "number": "ASK/2026/10/001",
+                          "issue_date": "2026-10-16",
+                          "payment_date": "2026-10-16",
+                          "currency": "USD",
+                          "net": 4900,
+                          "tax": 1127,
+                          "gross": 6027,
+                          "description": "Premium plan, 16 Oct – 15 Nov 2026",
+                          "corrects": null,
+                          "reason": null,
+                          "payment_ref": "pay_01",
+                          "buyer": {
+                            "name": "Acme Sp. z o.o.",
+                            "country": "PL",
+                            "tax_id": "PL5252344078"
+                          },
+                          "correctable_until": null
+                        }
+                      ],
+                      "next_cursor": null
+                    }
+                  },
+                  "empty": {
+                    "value": {
+                      "documents": [],
+                      "next_cursor": null
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A filter or cursor is malformed. Codes: `invalid_filter`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or unknown app key. Codes: `unauthorized`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown, or not this customer's; a customer id that fails the pattern answers the same. Codes: `not_found`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The service is unavailable. Codes: `unavailable`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/customers/{customer}/documents/{document_id}/pdf": {
+      "get": {
+        "operationId": "getDocumentPdf",
+        "summary": "The document's PDF",
+        "parameters": [
+          {
+            "name": "customer",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9_-]+$"
+            },
+            "description": "The app's own id for whoever pays. For example, a Clerk organization id (org_…). An id that fails the pattern answers 404 `not_found`. A well-formed id is never refused as unknown: lists answer empty, billing details answer null, and a document or request id under it answers 404 like any unknown one."
+          },
+          {
+            "name": "document_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The PDF itself.",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "contentMediaType": "application/pdf"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or unknown app key. Codes: `unauthorized`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown, or not this customer's. Codes: `not_found`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The service is unavailable. Codes: `unavailable`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not issued yet: no PDF. Codes: `pending`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/customers/{customer}/billing-details": {
+      "get": {
+        "operationId": "getBillingDetails",
+        "summary": "The saved billing details, their tax ID check and version",
+        "description": "Never 404 for a well-formed customer id: nothing saved is 200 with `details`, `vies`, `version` and `updated_at` all null.",
+        "parameters": [
+          {
+            "name": "customer",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9_-]+$"
+            },
+            "description": "The app's own id for whoever pays. For example, a Clerk organization id (org_…). An id that fails the pattern answers 404 `not_found`. A well-formed id is never refused as unknown: lists answer empty, billing details answer null, and a document or request id under it answers 404 like any unknown one."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The current state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingDetailsState"
+                },
+                "examples": {
+                  "saved": {
+                    "value": {
+                      "details": {
+                        "type": "company",
+                        "name": "Acme Sp. z o.o.",
+                        "address_line1": "ul. Prosta 1",
+                        "address_line2": null,
+                        "postal_code": "00-001",
+                        "city": "Warszawa",
+                        "country": "PL",
+                        "tax_id": "PL5252344078"
+                      },
+                      "vies": {
+                        "status": "valid",
+                        "checked_at": "2026-11-16T10:00:00Z"
+                      },
+                      "version": "v3",
+                      "updated_at": "2026-11-16T10:00:00Z"
+                    }
+                  },
+                  "none": {
+                    "value": {
+                      "details": null,
+                      "vies": null,
+                      "version": null,
+                      "updated_at": null
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or unknown app key. Codes: `unauthorized`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown, or not this customer's; a customer id that fails the pattern answers the same. Codes: `not_found`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The service is unavailable. Codes: `unavailable`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "saveBillingDetails",
+        "summary": "Save billing details; used from the next invoice on",
+        "description": "Without `If-Match`, creates the details; if details already exist that is 409 `version_conflict`. With `If-Match`, it must equal the current `version`. The service checks an EU `tax_id` (3 s cap; `unavailable` past it): when `country` is `PL`, in the Ministry of Finance's VAT White List, where `valid` means the list shows the NIP as an active or exempt VAT payer on that day (Europe/Warsaw) and `invalid` means it shows another status or no entry, or the NIP is malformed; otherwise in VIES. The field keeps the name `vies`. `vies.status` may later change without a save.",
+        "parameters": [
+          {
+            "name": "customer",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9_-]+$"
+            },
+            "description": "The app's own id for whoever pays. For example, a Clerk organization id (org_…). An id that fails the pattern answers 404 `not_found`. A well-formed id is never refused as unknown: lists answer empty, billing details answer null, and a document or request id under it answers 404 like any unknown one."
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The `version` last read."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BillingDetails"
+              },
+              "examples": {
+                "company": {
+                  "value": {
+                    "type": "company",
+                    "name": "Acme Sp. z o.o.",
+                    "address_line1": "ul. Prosta 1",
+                    "address_line2": null,
+                    "postal_code": "00-001",
+                    "city": "Warszawa",
+                    "country": "PL",
+                    "tax_id": "PL5252344078"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved; the new state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingDetailsState"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The details changed meanwhile. Codes: `version_conflict`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Field errors in `error.fields`, each `required`, `invalid_format` or `invalid_country`; a body that is not JSON is `invalid_request`. Codes: `invalid_fields`, `invalid_request`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or unknown app key. Codes: `unauthorized`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown, or not this customer's; a customer id that fails the pattern answers the same. Codes: `not_found`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The service is unavailable. Codes: `unavailable`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/customers/{customer}/documents/{document_id}/corrections": {
+      "post": {
+        "operationId": "requestBuyerCorrection",
+        "summary": "Ask for a buyer correction of an issued invoice, using the current billing details",
+        "description": "Idempotent by `request_id`: a retry returns the first accepted answer and creates nothing new; a refusal is not recorded. Refund corrections are the service's own and never asked for here. An invoice's `buyer` is the buyer as first printed. Since 1.2.0 a buyer correction may change any printed buyer field: the name, the address, the country, and adding, changing or removing a tax ID. The issuer makes a plain correction when the new details keep the booked invoice's country, company status and tax ID; any other change is a correction to zero plus a new invoice to the new details (today's issue date, the same sale date and gross, the VAT the new details call for), listed with its own `payment_ref` such as `<ref>#2`. A saved tax ID whose check is `invalid` is not printed: the buyer is booked as a consumer of the saved country. The issuer no longer rejects a request with `tax_id_change` or `country_change`. At most 50 buyer-correction requests per customer in any 12 months: accepted requests on either correction route count, whatever their outcome; refusals and replayed retries don't.",
+        "parameters": [
+          {
+            "name": "customer",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9_-]+$"
+            },
+            "description": "The app's own id for whoever pays. For example, a Clerk organization id (org_…). An id that fails the pattern answers 404 `not_found`. A well-formed id is never refused as unknown: lists answer empty, billing details answer null, and a document or request id under it answers 404 like any unknown one."
+          },
+          {
+            "name": "document_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "The pending correction.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentResult"
+                },
+                "examples": {
+                  "pending": {
+                    "value": {
+                      "document": {
+                        "id": "doc_04",
+                        "kind": "correction",
+                        "status": "pending",
+                        "number": null,
+                        "issue_date": null,
+                        "payment_date": null,
+                        "currency": "USD",
+                        "net": null,
+                        "tax": null,
+                        "gross": null,
+                        "description": "Buyer details corrected",
+                        "corrects": "doc_01",
+                        "reason": "buyer",
+                        "payment_ref": "pay_01",
+                        "buyer": {
+                          "name": "Acme Polska Sp. z o.o.",
+                          "country": "PL",
+                          "tax_id": "PL5252344078"
+                        },
+                        "correctable_until": null
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or unknown app key. Codes: `unauthorized`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown, or not this customer's. Codes: `not_found`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The service is unavailable. Codes: `unavailable`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not possible now. When several apply, the first in this order: `not_correctable`, `correction_pending`, `nothing_to_correct` (no saved details, or details equal to what the invoice prints), `correction_limit` (since 1.2.0: this customer has 50 buyer-correction requests in the last 12 months). Codes: `not_correctable`, `correction_pending`, `nothing_to_correct`, `correction_limit`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Malformed request: a body that is not JSON or is over 4,096 bytes, a `request_id` that is not a UUID, or a field over its limit; `error.fields` names each, e.g. {\"request_id\": \"invalid_format\"}. The size is checked before a retry is matched, so a retry must not be larger than the first request. Codes: `invalid_request`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/customers/{customer}/invoice-corrections": {
+      "post": {
+        "operationId": "requestInvoiceCorrection",
+        "summary": "Ask for a buyer correction by invoice reference, including an invoice not yet in the service",
+        "description": "Idempotent by (app, customer, request_id): replay returns the first status and body unchanged, before other fields or the target are checked. If this app has an invoice with this payment_ref, use the document corrections route semantics; another customer's invoice answers 404. Otherwise open a request without creating a document. The issuer uploads the original invoice and correction before closing it.",
+        "parameters": [
+          {
+            "name": "customer",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9_-]+$"
+            },
+            "description": "The app's own id for whoever pays. Newsletter: the Stripe customer id (cus_…). An id that fails the pattern answers 404 `not_found`. A well-formed id is never refused as unknown: lists answer empty, billing details answer null, and a document or request id under it answers 404 like any unknown one."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "request_id",
+                  "invoice"
+                ],
+                "properties": {
+                  "request_id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "A pure idempotency key, scoped to (app, customer, request_id): a retry with the same id under the same customer returns the first accepted answer (status and body) unchanged, whatever the rest of the body says. A refusal is not recorded, so a retry after one is evaluated anew. After a 5xx or no answer, the first attempt may still have been accepted: a retry then returns that accepted answer, and is evaluated anew otherwise. The accepted answer is replayed for as long as the request exists, including after the issuer closes it; requests are kept, so a new request needs a new id. getRequest shows where it stands. Under another customer the same id is a new key."
+                  },
+                  "invoice": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "payment_ref",
+                      "number",
+                      "issue_date"
+                    ],
+                    "properties": {
+                      "payment_ref": {
+                        "type": "string",
+                        "maxLength": 128
+                      },
+                      "number": {
+                        "type": "string",
+                        "maxLength": 64
+                      },
+                      "issue_date": {
+                        "type": "string",
+                        "format": "date"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "The pending correction when the invoice exists; otherwise the open reference request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/DocumentResult"
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "request"
+                      ],
+                      "properties": {
+                        "request": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "id",
+                            "status"
+                          ],
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "open"
+                              ]
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or unknown app key. Codes: `unauthorized`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown, or not this customer's. Codes: `not_found`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The service is unavailable. Codes: `unavailable`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not possible now. When several apply, the first in this order: `not_correctable`, `correction_pending`, `nothing_to_correct`, `correction_limit`. Without an invoice row: Warsaw today is past issue_date + 90 days (inclusive), an open correction request of this app has the same reference, or no billing details are saved; `correction_limit` (since 1.2.0) as on the document corrections route. With a row: the document corrections route rules apply. Codes: `not_correctable`, `correction_pending`, `nothing_to_correct`, `correction_limit`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Malformed request: non-object JSON, missing or unknown keys, an invalid UUID, date or field type, or a string over its limit. Codes: `invalid_request`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/customers/{customer}/invoice-requests": {
+      "post": {
+        "operationId": "requestInvoiceNow",
+        "summary": "Issue now: expedite an invoice",
+        "description": "Never how an invoice comes to exist. With `payment_ref` (from a listed pending invoice): returns that same pending document. Without it: \"a payment of ours has no invoice listed\"; the service answers with a pending document whose amounts may be null until it has matched the payment. Idempotent by `request_id`.",
+        "parameters": [
+          {
+            "name": "customer",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9_-]+$"
+            },
+            "description": "The app's own id for whoever pays. For example, a Clerk organization id (org_…). An id that fails the pattern answers 404 `not_found`. A well-formed id is never refused as unknown: lists answer empty, billing details answer null, and a document or request id under it answers 404 like any unknown one."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/RequestBody"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "payment_ref": {
+                        "type": "string",
+                        "maxLength": 128
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "The pending invoice.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentResult"
+                },
+                "examples": {
+                  "pending": {
+                    "value": {
+                      "document": {
+                        "id": "doc_03",
+                        "kind": "invoice",
+                        "status": "pending",
+                        "number": null,
+                        "issue_date": null,
+                        "payment_date": "2026-11-16",
+                        "currency": "USD",
+                        "net": 4900,
+                        "tax": 1127,
+                        "gross": 6027,
+                        "description": "Premium plan, 16 Nov – 15 Dec 2026",
+                        "corrects": null,
+                        "reason": null,
+                        "payment_ref": "pay_02",
+                        "buyer": null,
+                        "correctable_until": null
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or unknown app key. Codes: `unauthorized`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`payment_ref` unknown, or not this customer's. Codes: `not_found`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The service is unavailable. Codes: `unavailable`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Already done or already asked. Codes: `already_invoiced`, `request_open`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Malformed request: a body that is not JSON or is over 4,096 bytes, a `request_id` that is not a UUID, or a field over its limit; `error.fields` names each, e.g. {\"request_id\": \"invalid_format\"}. The size is checked before a retry is matched, so a retry must not be larger than the first request. Codes: `invalid_request`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/customers/{customer}/requests/{id}": {
+      "get": {
+        "operationId": "getRequest",
+        "summary": "Read an invoice or correction request",
+        "description": "Scoped to the key app and path customer. Never exposes the rejection note.",
+        "parameters": [
+          {
+            "name": "customer",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9_-]+$"
+            },
+            "description": "The app's own id for whoever pays. For example, a Clerk organization id (org_…). An id that fails the pattern answers 404 `not_found`. A well-formed id is never refused as unknown: lists answer empty, billing details answer null, and a document or request id under it answers 404 like any unknown one."
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Service request UUID, or the caller request_id UUID when a POST returned only a document. A scoped service UUID takes precedence. Malformed, unknown or foreign ids return 404 not_found."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current request state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown, malformed or not this app/customer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "app_key": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "One key per app and environment, issued by the service; kept in the app's server environment only."
+      }
+    },
+    "schemas": {
+      "Document": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "kind",
+          "status",
+          "number",
+          "issue_date",
+          "payment_date",
+          "currency",
+          "net",
+          "tax",
+          "gross",
+          "description",
+          "corrects",
+          "reason",
+          "payment_ref",
+          "buyer",
+          "correctable_until"
+        ],
+        "description": "`status: issued` implies non-null `number`, `issue_date`, `net`, `tax` and `gross`. `kind: correction` implies non-null `corrects` and `reason`. A correction's amounts are the change it makes, never the new total: a refund correction is negative; a buyer correction keeps `gross` at 0 but may move value between `net` and `tax` (e.g. reverse charge: net +1127, tax -1127).\n`reason: other` (since 1.1.0) is a correction made outside the app, for example by a person in the accounting system, uploaded by the issuer, with no amount rule. It can appear in any app's reads; a client must accept it.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 128,
+            "description": "Minted by the service: unique across customers and apps, path-safe and at most 128 characters. Treat it as opaque."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "invoice",
+              "correction"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "issued",
+              "pending"
+            ]
+          },
+          "number": {
+            "oneOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "issue_date": {
+            "oneOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "payment_date": {
+            "oneOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          },
+          "net": {
+            "oneOf": [
+              {
+                "type": "integer",
+                "description": "Minor units (USD cents)."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tax": {
+            "oneOf": [
+              {
+                "type": "integer",
+                "description": "Minor units (USD cents)."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "gross": {
+            "oneOf": [
+              {
+                "type": "integer",
+                "description": "Minor units (USD cents)."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "description": {
+            "oneOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "corrects": {
+            "oneOf": [
+              {
+                "type": "string",
+                "maxLength": 128
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reason": {
+            "oneOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "refund",
+                  "buyer",
+                  "other"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "payment_ref": {
+            "oneOf": [
+              {
+                "type": "string",
+                "maxLength": 128
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "buyer": {
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "name",
+                  "country",
+                  "tax_id"
+                ],
+                "description": "As the document prints it, not the current details.",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "country": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{2}$"
+                  },
+                  "tax_id": {
+                    "oneOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "correctable_until": {
+            "description": "On an issued invoice it is null only when its chain is corrected to zero (a full refund, a cancellation, or the original of a reissue); the issuer sets a date on every other issued invoice, and past the window the date stays. It is always null on a correction and on a pending invoice.",
+            "oneOf": [
+              {
+                "type": "string",
+                "format": "date",
+                "description": "Inclusive, in the seller's calendar (Europe/Warsaw): a buyer correction may be asked for while today <= correctable_until. A reissue's new invoice keeps the date of the chain's first invoice (90 days from the original's issue date), not 90 days from the reissue. It becomes null when a newly issued correction makes the invoice gross plus all its issued corrections' gross zero, so a cancelled or fully refunded invoice cannot be corrected again."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "DocumentPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "documents",
+          "next_cursor"
+        ],
+        "properties": {
+          "documents": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "$ref": "#/components/schemas/Document"
+            }
+          },
+          "next_cursor": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "DocumentResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "document"
+        ],
+        "properties": {
+          "document": {
+            "$ref": "#/components/schemas/Document"
+          }
+        }
+      },
+      "RequestBody": {
+        "type": "object",
+        "required": [
+          "request_id"
+        ],
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A pure idempotency key, scoped to (app, customer, request_id): a retry with the same id under the same customer returns the first accepted answer (status and body) unchanged, whatever the rest of the body says. A refusal is not recorded, so a retry after one is evaluated anew. After a 5xx or no answer, the first attempt may still have been accepted: a retry then returns that accepted answer, and is evaluated anew otherwise. The accepted answer is replayed for as long as the request exists, including after the issuer closes it; requests are kept, so a new request needs a new id. getRequest shows where it stands. Under another customer the same id is a new key."
+          }
+        }
+      },
+      "BillingDetails": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "type",
+          "name",
+          "address_line1",
+          "address_line2",
+          "postal_code",
+          "city",
+          "country",
+          "tax_id"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "company",
+              "person"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "address_line1": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "address_line2": {
+            "oneOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "postal_code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 20
+          },
+          "city": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "country": {
+            "type": "string",
+            "pattern": "^[A-Z]{2}$",
+            "description": "ISO 3166-1 alpha-2."
+          },
+          "tax_id": {
+            "oneOf": [
+              {
+                "type": "string",
+                "maxLength": 32,
+                "description": "An EU VAT ID carries its prefix (Greece: EL)."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "BillingDetailsState": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "details",
+          "vies",
+          "version",
+          "updated_at"
+        ],
+        "properties": {
+          "details": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/BillingDetails"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "vies": {
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "status",
+                  "checked_at"
+                ],
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "valid",
+                      "invalid",
+                      "unavailable",
+                      "not_applicable"
+                    ]
+                  },
+                  "checked_at": {
+                    "oneOf": [
+                      {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "version": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "updated_at": {
+            "oneOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "object",
+            "required": [
+              "code",
+              "message"
+            ],
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              },
+              "fields": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string",
+                  "enum": [
+                    "required",
+                    "invalid_format",
+                    "invalid_country"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "RequestResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "request"
+        ],
+        "properties": {
+          "request": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "kind",
+              "status",
+              "document_id",
+              "rejection",
+              "created_at",
+              "closed_at"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "issue",
+                  "correction"
+                ]
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "open",
+                  "done",
+                  "rejected"
+                ]
+              },
+              "document_id": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Outcome document when done; otherwise the request document, null for a reference request."
+              },
+              "rejection": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Null unless rejected. Lowercase note prefix before the first colon when it matches ^[a-z_]+$, otherwise other. Known values: outside_window, refunded, invoice_mismatch, other; tax_id_change and country_change only on requests rejected before 1.2.0. Clients must accept other values; the note is never returned."
+              },
+              "created_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "closed_at": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

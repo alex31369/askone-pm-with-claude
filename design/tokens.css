@@ -1,0 +1,264 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   AskOne design tokens — "Signal desk"
+   The one source of colour, type, space, radius and motion. Nothing in kit.css
+   or in the app may hard-code a value that exists here.
+
+   One kit, two token sets. System follows the device; Light and Dark are
+   explicit preferences. Every surface paints its own background. A projector
+   re-scopes the dark set, and QR paper/ink never change with the theme.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+  /* ── Ground ─────────────────────────────────────────────────────────────
+     Four steps of dark, all warm plum rather than neutral black, so amber
+     sits on them without going muddy. Deeper = further from the reader. */
+  --house:    #121016;  /* the page */
+  --panel:    #1A1722;  /* a surface that holds content */
+  --panel-2:  #221E2C;  /* a surface on a surface */
+  --raise:    #2B2537;  /* the highest inert step: avatars, bar tracks */
+  --overlay-backdrop: rgba(18, 16, 22, .65);
+
+  /* ── Ink ──────────────────────────────────────────────────────────────── */
+  --text:     #F1EEF6;  /* questions, names, numbers */
+  --mute:     #948EA6;  /* supporting text that is still read */
+  --faint:    #635D74;  /* labels, ranks, timestamps — scanned, not read */
+
+  /* Camera contrast is fixed independently of the surrounding surface. */
+  --qr-paper: #F1EEF6;
+  --qr-ink:   #121016;
+
+  /* ── Lines ────────────────────────────────────────────────────────────── */
+  --line:        rgba(241, 238, 246, .10);  /* structure */
+  --line-strong: rgba(241, 238, 246, .40);  /* interactive edges: >=3:1 on surfaces */
+  --hover: rgba(241, 238, 246, .11);  /* the hover fill of every ghost, quiet, menu and boxed mono-action control: a tint, so it shows on any surface */
+
+  /* ── Signal ───────────────────────────────────────────────────────────────
+     One accent. Amber is the stage light, and it marks three things only: the
+     one primary action in a group, the join code, and live (the lamp, its word
+     and a live survey). A count that asks the host to act — "1 waiting" — may
+     wear it; data, settings, positions and other states wear the reading ink
+     (owner, `2026-11-07`). Mint is not a second accent — it is only ever
+     "answered". */
+  --amber:     #FFB338;
+  --amber-text: #FFB338;                    /* accent text, never button ink */
+  --amber-dim: rgba(255, 179, 56, .14);
+  --amber-ink: #1A1200;                     /* text on an amber fill */
+  --amber-glow: rgba(255, 179, 56, .45);
+  --amber-ring: rgba(255, 179, 56, .4);      /* live chip */
+  --amber-pulse: rgba(255, 179, 56, .55);    /* live lamp */
+  /* Washes are mixed in OKLCH on amber's own hue (74.4°), each for the one
+     surface it sits on, at the lightness the old translucent amber reached
+     there. The translucent amber, composited in sRGB onto this plum ground,
+     landed at hue 1° (lit panel head), 39° (marquee cell on the house) and
+     25° (pinned row): a warm grey, not amber (design review `2026-11-06`,
+     measured with the ui-design skill's color.py). `tests/unit/theme-washes.test.ts`
+     holds every wash within 8° of amber in both palettes. */
+  --amber-panel-wash: oklch(26.2% 0.02 74.4);    /* on --panel */
+  --amber-marquee-wash: oklch(22.4% 0.018 74.4); /* on --house, a marquee cell's ground */
+  /* Data and position are not the accent (owner, `2026-11-07`): a bar, a tick
+     and the pinned row wear the reading ink, so amber is left to the one
+     primary action in a group, the join code and live. */
+  --data-ink: rgba(241, 238, 246, .55);    /* survey and meter bars, on --raise */
+  --pinned-wash: rgba(241, 238, 246, .05); /* the pinned question's row */
+  --mint:      #63D9A8;
+  --mint-ring: rgba(99, 217, 168, .35);      /* answered chip */
+  --rose:      #FF7A7A;                     /* a failure the user must fix, and destructive controls (design/README.md) */
+  --rose-hover: rgba(255, 122, 122, .12);    /* the hover fill of a destructive button: rose's own tint, as --hover is text's */
+
+  /* semantic aliases — use these in components, not the raw hues */
+  --state-live:     var(--amber);
+  --state-answered: var(--mint);
+  --state-error:    var(--rose);
+  --state-off:      var(--faint);
+
+  /* ── Elevation ────────────────────────────────────────────────────────────
+     This kit raises a surface by stepping its ground, never by a shadow
+     (design/README.md, "flat panels, hairlines"). The scale names the steps,
+     per palette, because a projector re-scopes the dark set and an alias
+     declared once on :root would keep the page's palette. */
+  --elevation-0: var(--house);    /* the page */
+  --elevation-1: var(--panel);    /* a panel, a dialog, a popover */
+  --elevation-2: var(--panel-2);  /* a surface on a surface */
+  --elevation-3: var(--raise);    /* an inert fill on top of that */
+}
+
+/* Shared geometry and loaded fonts keep inheriting on a projector. */
+:root {
+  /* ── Type ─────────────────────────────────────────────────────────────────
+     Display carries titles and join codes. The reading face carries everything
+     else, including numbers; aligned digits opt into tabular figures. */
+  --font-display: "Bricolage Grotesque", "Figtree", system-ui, sans-serif;
+  --font-body:    "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --fs-display-l:  34px;   /* the one line on an empty screen */
+  --fs-display-m:  30px;   /* page title */
+  --fs-display-s:  19px;   /* room name */
+  --fs-display-xs: 17px;   /* room name on a phone */
+  --fs-body:      14.5px;  /* a question */
+  --fs-body-s:      13px;  /* secondary */
+  --fs-caption:     13px;  /* supporting text and footnotes */
+  --fs-label:     12.5px;  /* sentence-case labels */
+
+  --fs-numeral-l:   30px;  /* a marquee cell */
+  --fs-numeral-m:   26px;  /* a meter (Bricolage 600 sits heavier than Figtree 400 did at 28) */
+  --fs-numeral-s:   14px;  /* a vote count */
+
+  /* The wall's own steps: read from the back of a hall, not a desk. The
+     address is the fallback for everyone who cannot scan, so it is at least
+     24px (design review `2026-11-06`: it was 13px in --faint on a 1920px wall). */
+  --fs-wall-label:   19px;  /* the side column's captions and the votes column head */
+  --fs-wall-address: 26px;  /* the room address on the wall */
+
+  --fw-regular:  400;
+  --fw-medium:   500;
+  --fw-semibold: 600;
+  --fw-bold:     700;
+
+  --lh-tight: 1.15;
+  --lh-body:  1.45;
+  --lh-prose: 1.6;
+  --ls-label: 0;
+  --ls-code:  .08em;
+
+  /* Content measures, including the column's padding. */
+  --measure-console: 1200px;
+  --measure-participant: 72ch;
+  --measure-survey: 600px;
+  --measure-dialog: 480px;
+  --measure-dialog-wide: 760px;
+  --invoice-date-width: 9ch;
+  --invoice-amount-width: 8ch;
+  --invoice-actions-width: 12ch;
+  /* Clerk's profile-section label column, measured 176px at 1280 on 2026-11-17. */
+  --profile-label-width: 11rem;
+  --measure-popover: 320px;
+  --field-addresses-min-height: 80px;
+
+  /* ── Space ────────────────────────────────────────────────────────────── */
+  --s-1:  4px;
+  --s-2:  6px;
+  --s-3:  9px;
+  --s-4: 13px;
+  --s-5: 16px;
+  --s-6: 20px;
+  --s-7: 26px;
+  --s-8: 34px;
+  --s-9: 44px;
+  --s-10: 56px;
+
+  /* ── Shape ────────────────────────────────────────────────────────────── */
+  --r-1: 3px;
+  --r-2: 6px;
+  --r-3: 10px;
+  --r-pill: 999px;
+
+  /* ── Touch, controls and motion ───────────────────────────────────────
+     --tap is the floor for anything a thumb hits in a dark room, and the
+     height of every control; --h-bar is the member screen's instrument bar. */
+  --tap: 44px;
+  --h-bar: 52px;
+  --dur: .16s;
+  --dur-lamp: 2s;   /* the live lamp's one looping cycle */
+  --ease: cubic-bezier(.2, .8, .2, 1);
+
+  /* ── Layers ─────────────────────────────────────────────────────────────
+     Dialogs and popovers live in the browser's top layer and need none. A
+     control that floats over the page (the presenter's bar, the console's
+     "N new questions" button) takes --z-float. */
+  --z-base:  0;
+  --z-float: 20;
+
+  /* ── Icons ──────────────────────────────────────────────────────────────
+     lucide, always. A glyph's size rides --icon (Icon's `size` prop); these
+     are the kit's own steps, and every glyph is drawn at one stroke. */
+  --icon-s: 12px;
+  --icon-m: 16px;
+  --icon-l: 26px;
+  --icon-stroke: 1.75;
+}
+
+/* Both light selectors carry the same complete palette. Shared type/space
+   tokens inherit from :root; the regression suite checks the two copies. */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --house: #F6F3F9;
+  --panel: #FFFFFF;
+  --panel-2: #EFEAF4;
+  --raise: #E4DEEC;
+  --overlay-backdrop: rgba(18, 16, 22, .65);
+  --text: #1C1626;
+  --mute: #655D74;
+  --faint: #8A8399;
+  --qr-paper: #F1EEF6;
+  --qr-ink: #121016;
+  --line: rgba(28, 22, 38, .10);
+  --line-strong: rgba(28, 22, 38, .50);
+  --hover: rgba(28, 22, 38, .06);
+  --amber: #FFB338;
+  --amber-text: #8A5A00;
+  --amber-dim: rgba(255, 179, 56, .14);
+  --amber-ink: #1A1200;
+  --amber-glow: rgba(255, 179, 56, .45);
+  --amber-ring: rgba(255, 179, 56, .4);
+  --amber-pulse: rgba(255, 179, 56, .55);
+  --amber-panel-wash: oklch(98.3% 0.013 74.4);
+  --amber-marquee-wash: oklch(95.8% 0.012 74.4);
+  --data-ink: rgba(28, 22, 38, .55);
+  --pinned-wash: rgba(28, 22, 38, .04);
+  --mint: #237452;
+  --mint-ring: rgba(35, 116, 82, .35);
+  --rose: #B12F46;
+  --rose-hover: rgba(177, 47, 70, .08);
+  --state-live: var(--amber);
+  --state-answered: var(--mint);
+  --state-error: var(--rose);
+  --state-off: var(--faint);
+  --elevation-0: var(--house);
+  --elevation-1: var(--panel);
+  --elevation-2: var(--panel-2);
+  --elevation-3: var(--raise);
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    color-scheme: light;
+    --house: #F6F3F9;
+    --panel: #FFFFFF;
+    --panel-2: #EFEAF4;
+    --raise: #E4DEEC;
+    --overlay-backdrop: rgba(18, 16, 22, .65);
+    --text: #1C1626;
+    --mute: #655D74;
+    --faint: #8A8399;
+    --qr-paper: #F1EEF6;
+    --qr-ink: #121016;
+    --line: rgba(28, 22, 38, .10);
+    --line-strong: rgba(28, 22, 38, .50);
+    --hover: rgba(28, 22, 38, .06);
+    --amber: #FFB338;
+    --amber-text: #8A5A00;
+    --amber-dim: rgba(255, 179, 56, .14);
+    --amber-ink: #1A1200;
+    --amber-glow: rgba(255, 179, 56, .45);
+    --amber-ring: rgba(255, 179, 56, .4);
+    --amber-pulse: rgba(255, 179, 56, .55);
+    --amber-panel-wash: oklch(98.3% 0.013 74.4);
+    --amber-marquee-wash: oklch(95.8% 0.012 74.4);
+    --data-ink: rgba(28, 22, 38, .55);
+    --pinned-wash: rgba(28, 22, 38, .04);
+    --mint: #237452;
+    --mint-ring: rgba(35, 116, 82, .35);
+    --rose: #B12F46;
+    --rose-hover: rgba(177, 47, 70, .08);
+    --state-live: var(--amber);
+    --state-answered: var(--mint);
+    --state-error: var(--rose);
+    --state-off: var(--faint);
+    --elevation-0: var(--house);
+    --elevation-1: var(--panel);
+    --elevation-2: var(--panel-2);
+    --elevation-3: var(--raise);
+  }
+}

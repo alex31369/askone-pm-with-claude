@@ -1,0 +1,79 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   Artboard chrome — the paper the screens are pinned to.
+   Not part of the product: nothing in here ships. Kept separate from kit.css
+   so the kit stays exactly what the app is allowed to use.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+html, body { height: 100%; }
+body {
+  margin: 0;
+  background: var(--house);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  -webkit-font-smoothing: antialiased;
+}
+body * { box-sizing: border-box; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+
+/* ── the state switch ───────────────────────────────────────────────────── */
+.switch { display: inline-flex; border: 1px solid var(--line-strong); border-radius: var(--r-2); overflow: hidden; background: var(--panel); }
+.switch button {
+  padding: 6px 12px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--mute);
+}
+.switch button + button { border-left: 1px solid var(--line-strong); }
+.switch button[aria-pressed="true"] { background: var(--amber); color: var(--amber-ink); }
+
+/* floating switch for the two standalone artboards */
+.hud { position: fixed; top: 16px; right: 16px; z-index: 10; display: flex; gap: var(--s-3); align-items: center; }
+.hud .label { padding-right: var(--s-1); }
+
+/* ── canvas ─────────────────────────────────────────────────────────────── */
+.canvas { max-width: 1180px; margin: 0 auto; padding: var(--s-9) var(--s-6) var(--s-10); }
+.canvas__head { display: flex; flex-direction: column; gap: var(--s-3); padding-bottom: var(--s-7); border-bottom: 1px solid var(--line); }
+.canvas__title { font-family: var(--font-display); font-weight: 600; font-size: clamp(28px, 5vw, 42px); line-height: 1.05; margin: 0; }
+.canvas__lede { margin: 0; max-width: 62ch; color: var(--mute); }
+.canvas__hint { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-2); }
+.canvas__hint span {
+  font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase;
+  color: var(--faint); border: 1px solid var(--line); border-radius: var(--r-pill); padding: 4px 10px;
+}
+
+.plate { padding-top: var(--s-9); display: flex; flex-direction: column; gap: var(--s-5); }
+.plate__head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-5); flex-wrap: wrap; }
+.plate__label { font-family: var(--font-mono); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--faint); }
+.plate__label b { color: var(--text); font-weight: 400; }
+
+/* a scaled artboard: fixed design pixels, fitted to the column */
+.frame { position: relative; width: 100%; overflow: hidden; border: 1px solid var(--line); border-radius: var(--r-3); background: var(--house); }
+.frame--phone { border-radius: 26px; }
+.frame > .board { position: absolute; top: 0; left: 0; transform-origin: 0 0; }
+
+.pair { display: flex; gap: var(--s-8); align-items: flex-start; flex-wrap: wrap; }
+.pair__phone { flex: 0 0 auto; width: 392px; max-width: 100%; display: flex; flex-direction: column; gap: var(--s-5); }
+.pair__notes { flex: 1 1 260px; min-width: 240px; display: flex; flex-direction: column; gap: var(--s-5); padding-top: var(--s-8); }
+.note { border-left: 2px solid var(--line); padding-left: var(--s-5); display: flex; flex-direction: column; gap: var(--s-2); }
+.note h3 { margin: 0; font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--faint); font-weight: 400; }
+.note p { margin: 0; color: var(--mute); font-size: var(--fs-body-s); max-width: 46ch; }
+.note b { color: var(--text); font-weight: 500; }
+.note code { font-family: var(--font-mono); color: var(--amber); font-size: 12px; }
+
+.canvas__foot { margin-top: var(--s-10); padding-top: var(--s-7); border-top: 1px solid var(--line); color: var(--mute); max-width: 66ch; }
+.canvas__foot code { font-family: var(--font-mono); color: var(--amber); }
+
+/* ── standalone artboards ───────────────────────────────────────────────── */
+.solo-desk { min-height: 100%; display: flex; }
+.solo-desk > .board { flex: 1; display: flex; }
+.solo-desk .screen { flex: 1; }
+
+.solo-phone { min-height: 100%; display: grid; place-items: center; padding: var(--s-8) var(--s-5); }
+.device { width: 390px; height: 844px; overflow: hidden; border-radius: 34px; border: 1px solid var(--line-strong); box-shadow: 0 30px 90px rgba(0, 0, 0, .55); }
+.device > .board { height: 100%; }
+.device .screen { height: 100%; }

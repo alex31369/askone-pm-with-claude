@@ -1,0 +1,10 @@
+# Minimal on purpose. Schema changes ship ONLY as files under
+# supabase/migrations/ — ordered, idempotent, never edited after they are
+# applied. The Supabase GitHub integration applies them on push (each
+# environment tracks its branch); the dev project can be applied by CLI.
+# Never apply SQL by hand; the dashboard is read-only.
+#
+# Edge Functions / Storage buckets: none unless declared here — the GitHub
+# integration reads this file to pick deployment targets.
+
+project_id = "replace-with-your-project-ref"

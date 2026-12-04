@@ -1,0 +1,46 @@
+name: Release gate
+# Manual-only until this repository has the seven secrets below (2026-09-16).
+# `netlify.toml` does not consult this workflow, so an automatic red run here
+# would gate nothing and teach everyone to ignore CI. Restore `push:` and
+# `pull_request:` in the same change that adds the secrets and rewires the
+# Netlify build command.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: gate-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  gate-ci:
+    name: gate-ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CI: "true"
+      APP_URL: http://localhost:3101
+      E2E_PORT: "3101"
+      SUPABASE_URL: ${{ secrets.TEST_SUPABASE_URL }}
+      SUPABASE_SECRET_KEY: ${{ secrets.TEST_SUPABASE_SECRET_KEY }}
+      SUPABASE_PUBLISHABLE_KEY: ${{ secrets.TEST_SUPABASE_PUBLISHABLE_KEY }}
+      NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: ${{ secrets.TEST_CLERK_PUBLISHABLE_KEY }}
+      CLERK_SECRET_KEY: ${{ secrets.TEST_CLERK_SECRET_KEY }}
+      PARTICIPANT_COOKIE_SECRET: ${{ secrets.TEST_PARTICIPANT_COOKIE_SECRET }}
+      API_TOKEN_PEPPER: ${{ secrets.TEST_API_TOKEN_PEPPER }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: node scripts/check-test-env.mjs
+      - run: npx playwright install --with-deps chromium
+      - run: npm run gate:ci
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: browser-failures
+          path: |
+            test-results
+            playwright-report

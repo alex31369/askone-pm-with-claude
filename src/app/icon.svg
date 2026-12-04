@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="AskOne">
+  <!-- The tab's mark is the product's: the house, and one lit lamp in it.
+       An asset, not a component — the two values are the house and amber tokens
+       from design/tokens.css, and they are pinned there. -->
+  <rect width="32" height="32" rx="7" fill="#121016" />
+  <circle cx="16" cy="16" r="5.5" fill="#FFB338" />
+</svg>
