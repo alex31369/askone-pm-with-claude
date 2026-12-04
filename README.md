@@ -2,7 +2,7 @@
 
 [AskOne](https://askone.org) is live Q&A for talks, webinars and cohort sessions. A host opens a room, the audience joins from their phones without an account, asks questions and votes, and the host moderates what reaches the screen.
 
-This repository is a snapshot of AskOne's source code, prepared for the course [AI-native PM with Claude](https://productfaculty.com/courses/ai-native-pm-with-claude/). The product documentation is left out on purpose. You'll find out how the product works the way a PM joining a team often has to: by asking Claude to read the code with you.
+This repository is a snapshot of AskOne's source code, prepared for the course [AI-native PM with Claude](https://productfaculty.com/courses/ai-native-pm-with-claude/). Apart from a one-page product overview in `AGENTS.md`, the product documentation is left out on purpose. You'll find out how the product works the way a PM joining a team often has to: by asking Claude to read the code with you.
 
 ## What's here
 
