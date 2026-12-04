@@ -7,6 +7,9 @@ const plan = vi.hoisted(() => ({
   PREMIUM: { planName: "Premium", openRoomLimit: 12, participantCap: 2500, aiQuestionLimit: 1, branding: true },
 }));
 vi.mock("@/lib/plan", () => plan);
+/* The page prints its own host from `APP_URL` when it is imported; the
+ * assertions below are production's. */
+vi.hoisted(() => { process.env.APP_URL = "https://askone.org/"; });
 
 import InviteParticipantsPage from "@/app/docs/invite-participants/page";
 import { MAX_DISPLAY_NAME, MAX_QUESTION } from "@/lib/limits";

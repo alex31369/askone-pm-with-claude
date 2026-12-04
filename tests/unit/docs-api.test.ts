@@ -13,6 +13,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  * handlers read them, as in `api-handlers` and `mcp-tool-schemas`), the rate
  * limiter and Clerk billing. What real SQL returns is integration's to prove. */
 
+/* The page builds its addresses from `APP_URL` when it is imported, and the
+   examples below are production's, so it is set before any import. */
+vi.hoisted(() => { process.env.APP_URL = "https://askone.org/"; });
 const PEPPER = "unit-pepper".repeat(4);
 const mock = vi.hoisted(() => ({ from: vi.fn(), rpc: vi.fn() }));
 vi.mock("server-only", () => ({}));

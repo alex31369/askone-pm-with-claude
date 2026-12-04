@@ -5,6 +5,11 @@ import { ADDRESS_LINE, COMPANY } from "@/lib/legal";
 import { ZoomRetention } from "@/components/ZoomRetention";
 import { ZOOM_HANDOFF_MAX_AGE, ZOOM_KEEP_ACTION } from "@/lib/zoom-policy";
 import { MARKETPLACE_LISTINGS } from "@/lib/marketplace";
+import { siteHost } from "@/lib/site-url";
+
+/* The host a reader types or sees: `askone.org` in production, the hosted
+   development site's own on that site (`2026-12-04`). */
+const HOST = siteHost();
 
 const GUIDE_SUMMARY =
   "How to add, use and remove the AskOne plugin for ChatGPT: live Q&A and polls your audience answers from their phones.";
@@ -114,7 +119,7 @@ export default function ChatGptDocsPage() {
           <p>
             Removing the plugin does not send AskOne a deletion request. Rooms you started follow
             the automatic closure and deletion below. Rooms you kept in an AskOne organization stay
-            there, at <Link href="/">askone.org</Link>.
+            there, at <Link href="/">{HOST}</Link>.
           </p>
         </ProseBox>
 

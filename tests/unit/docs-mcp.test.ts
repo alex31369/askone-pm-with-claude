@@ -1,5 +1,9 @@
 import { existsSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+/* The page builds its addresses from `APP_URL` when it is imported, and the
+   examples below are production's, so it is set before any import. */
+vi.hoisted(() => { process.env.APP_URL = "https://askone.org/"; });
 
 import McpPage from "@/app/docs/mcp/page";
 import { MAX_QUESTION_ANSWER } from "@/lib/limits";
@@ -114,5 +118,21 @@ describe("the MCP guide's connection details", () => {
   it("states the shared token rate limit the API enforces", () => {
     expect(source("src/lib/api-tokens.ts")).toContain('rateLimit(data.workspace_id, data.id, "host-api", 60)');
     expect(guide).toContain("60 per token per minute");
+  });
+});
+
+describe("the MCP guide on another deployment", () => {
+  it("documents that deployment's own server, not production's", async () => {
+    vi.resetModules();
+    vi.stubEnv("APP_URL", "https://devpm.askone.org");
+    try {
+      const { default: DevPage } = await import("@/app/docs/mcp/page");
+      const dev = text(markup(DevPage));
+      expect(dev).toContain("claude mcp add --transport http askone https://devpm.askone.org/api/mcp");
+      expect(dev).toContain("The base URL is https://devpm.askone.org/api/v1");
+      expect(dev).not.toContain("https://askone.org/api");
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 });

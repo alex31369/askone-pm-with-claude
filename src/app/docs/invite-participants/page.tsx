@@ -6,6 +6,11 @@ import { MAX_DISPLAY_NAME, MAX_QUESTION } from "@/lib/limits";
 import { NAME_MODERATION_REFUSAL } from "@/lib/moderation-copy";
 import { FREE, PREMIUM } from "@/lib/plan";
 import { CODE_ALPHABET } from "@/lib/room-code";
+import { siteHost } from "@/lib/site-url";
+
+/* The host a reader types or sees: `askone.org` in production, the hosted
+   development site's own on that site (`2026-12-04`). */
+const HOST = siteHost();
 
 const GUIDE = docsEntry("/docs/invite-participants");
 
@@ -33,7 +38,7 @@ export default function InviteParticipantsPage() {
 
       <h2>The link, the code and the QR code</h2>
       <p>
-        Every room&rsquo;s link is <strong>askone.org/r/</strong> followed by its join code. Both are
+        Every room&rsquo;s link is <strong>{HOST}/r/</strong> followed by its join code. Both are
         at the top of the room&rsquo;s console, under <strong>Join code</strong>.
       </p>
       <ul>
@@ -51,7 +56,7 @@ export default function InviteParticipantsPage() {
         </li>
       </ul>
       <p>
-        To type the code instead of scanning, people go to askone.org/r/ and add the six
+        To type the code instead of scanning, people go to {HOST}/r/ and add the six
         characters. Upper or lower case both work, and codes never use {unusedList}, so there is
         nothing to mistake for something else.
       </p>

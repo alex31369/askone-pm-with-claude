@@ -6,6 +6,11 @@ import { MAX_PREPARED_ROOMS, MAX_ROOM_NAME } from "@/lib/limits";
 import { MODERATION_CHOICES } from "@/lib/moderation-copy";
 import { FREE, PREMIUM } from "@/lib/plan";
 import { DEFAULT_ROOM_NAME } from "@/lib/room-request";
+import { siteHost } from "@/lib/site-url";
+
+/* The host a reader types or sees: `askone.org` in production, the hosted
+   development site's own on that site (`2026-12-04`). */
+const HOST = siteHost();
 
 const GUIDE = docsEntry("/docs/open-a-room");
 
@@ -33,7 +38,7 @@ export default function OpenARoomPage() {
       <h2>Sign in and your organization</h2>
       <ol>
         <li>
-          At <Link href="/">askone.org</Link>, choose <strong>Start free</strong> to create an
+          At <Link href="/">{HOST}</Link>, choose <strong>Start free</strong> to create an
           account, or <strong>Sign in</strong> if you have one.
         </li>
         <li>

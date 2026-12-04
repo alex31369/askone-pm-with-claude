@@ -5,6 +5,11 @@ import { ADDRESS_LINE, COMPANY } from "@/lib/legal";
 import { ZoomRetention } from "@/components/ZoomRetention";
 import { MARKETPLACE_LISTINGS } from "@/lib/marketplace";
 import { OUTSIDE_ZOOM, ZOOM_HOST_COOKIE_MAX_AGE, ZOOM_KEEP_ACTION } from "@/lib/zoom-policy";
+import { siteHost } from "@/lib/site-url";
+
+/* The host a reader types or sees: `askone.org` in production, the hosted
+   development site's own on that site (`2026-12-04`). */
+const HOST = siteHost();
 
 const GUIDE_SUMMARY =
   "How to add, use and remove the AskOne app for Zoom: live audience Q&A inside a meeting.";
@@ -141,7 +146,7 @@ export default function ZoomDocsPage() {
           after that, close AskOne and open it again from the <strong>Apps</strong> panel.
         </p>
         <p>
-          To use an organization room instead, open <Link href="/">askone.org</Link> in a browser,
+          To use an organization room instead, open <Link href="/">{HOST}</Link> in a browser,
           sign in and open a room there. In the panel, type its code into <strong>Room code or link</strong>
           and select <strong>Open room</strong>. A full room link works too, and spaces are ignored.
           Manage that room from the browser console; a room code alone does not grant host
@@ -274,7 +279,7 @@ export default function ZoomDocsPage() {
         <ProseBox>
           <p>
             <strong>Rooms kept in an AskOne organization remain there when you remove the app.</strong>
-            They remain reachable at <Link href="/">askone.org</Link>. Temporary rooms started
+            They remain reachable at <Link href="/">{HOST}</Link>. Temporary rooms started
             without an account follow the automatic closure and deletion below, including if
             you remove the app. Removal does not send AskOne a deletion request.
           </p>
@@ -317,7 +322,7 @@ export default function ZoomDocsPage() {
           <li>
             <strong>&ldquo;This room hasn&rsquo;t opened yet.&rdquo;</strong> The code is right,
             but the room has been prepared rather than opened, so it admits nobody. Open it from
-            the console at <Link href="/">askone.org</Link>.
+            the console at <Link href="/">{HOST}</Link>.
           </li>
           <li>
             <strong>

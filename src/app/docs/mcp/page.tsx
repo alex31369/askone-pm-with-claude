@@ -8,6 +8,7 @@ import {
   MAX_SURVEY_QUESTION, MAX_SURVEYS_PER_ROOM, MIN_SURVEY_OPTIONS,
 } from "@/lib/limits";
 import { MCP_DIRECTORY_LISTINGS } from "@/lib/marketplace";
+import { siteUrl } from "@/lib/site-url";
 import { PUBLIC_REPOSITORY } from "@/lib/structured-data";
 
 const GUIDE = docsEntry("/docs/mcp");
@@ -18,7 +19,11 @@ export const metadata: Metadata = {
   description: GUIDE.summary,
 };
 
-const MCP_ENDPOINT = "https://askone.org/api/mcp";
+/* The addresses a reader pastes into a client are this deployment's own, from
+   `APP_URL`, so the hosted development site documents its own server rather
+   than production's (owner, `2026-12-04`). Production's `APP_URL` gives
+   `https://askone.org/api/mcp`, the address the listings carry. */
+const MCP_ENDPOINT = new URL("/api/mcp", siteUrl()).toString();
 const MCP_REGISTRY_NAME = "io.github.phuryn/askone";
 
 const SET_TOKEN = "read -rsp 'AskOne API token: ' ASKONE_API_TOKEN; echo; export ASKONE_API_TOKEN";
@@ -60,7 +65,7 @@ const MCP_HOST_TOOLS = [
   ["answer_question", "marks an approved question answered, optionally with a written answer of up to 1,000 characters that the audience sees under it."],
 ] as const;
 
-const API_BASE = "https://askone.org/api/v1";
+const API_BASE = new URL("/api/v1", siteUrl()).toString();
 const n = (value: number) => value.toLocaleString("en-US");
 
 /** An endpoint with a line-break opportunity after each `/`. `.screen`'s

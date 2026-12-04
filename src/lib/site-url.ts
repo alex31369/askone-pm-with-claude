@@ -17,3 +17,9 @@
 export function siteUrl(): URL {
   return new URL(process.env.APP_URL || process.env.URL || "http://localhost:3000");
 }
+
+/** The bare host, for prose a reader types or reads: `askone.org` in
+ *  production, `devpm.askone.org` on the hosted development site. */
+export function siteHost(): string {
+  return siteUrl().host;
+}

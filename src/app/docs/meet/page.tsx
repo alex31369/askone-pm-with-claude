@@ -9,6 +9,11 @@ import {
   MEET_HOST_COOKIE_MAX_AGE, MEET_SIGN_IN_MESSAGES, OUTSIDE_MEET, ZOOM_HANDOFF_MAX_AGE, ZOOM_HOST_COOKIE_MAX_AGE,
   ZOOM_KEEP_ACTION,
 } from "@/lib/zoom-policy";
+import { siteHost } from "@/lib/site-url";
+
+/* The host a reader types or sees: `askone.org` in production, the hosted
+   development site's own on that site (`2026-12-04`). */
+const HOST = siteHost();
 
 const GUIDE = docsEntry("/docs/meet");
 
@@ -140,7 +145,7 @@ export default function MeetDocsPage() {
         and takes you back to the start screen.
       </p>
       <p>
-        To use an organization room instead, open <Link href="/">askone.org</Link> in a browser, sign
+        To use an organization room instead, open <Link href="/">{HOST}</Link> in a browser, sign
         in and open a room there. In the side panel, under <strong>Or join one</strong>, type its code
         into <strong>Room code or link</strong> and select <strong>Open room</strong>; this needs no
         Google sign-in. A full room link works too, and spaces are ignored. Then select{" "}
@@ -285,7 +290,7 @@ export default function MeetDocsPage() {
       <ProseBox>
         <p>
           <strong>Rooms kept in an AskOne organization remain there when you remove the add-on.</strong>{" "}
-          They remain reachable at <Link href="/">askone.org</Link>. Temporary rooms started without
+          They remain reachable at <Link href="/">{HOST}</Link>. Temporary rooms started without
           an account follow the automatic closure and deletion below, including if you remove the
           add-on. Removing the add-on deletes nothing at AskOne by itself.
         </p>
@@ -355,7 +360,7 @@ export default function MeetDocsPage() {
         <li>
           <strong>&ldquo;This room hasn&rsquo;t opened yet.&rdquo;</strong> The code is right, but
           the room has been prepared rather than opened, so it admits nobody. Open it from the console
-          at <Link href="/">askone.org</Link>.
+          at <Link href="/">{HOST}</Link>.
         </li>
         <li>
           <strong>
